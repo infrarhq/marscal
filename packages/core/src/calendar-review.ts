@@ -13,6 +13,7 @@ export interface ReviewCalendar {
   id: string;
   /** The provider's id. Two accounts that see one calendar give the same. */
   externalId: string;
+  name: string;
   kind: "own" | "shared" | "subscribed" | "reference";
   readOnly: boolean;
   /** Its busy times block bookings. */
@@ -55,6 +56,10 @@ export type CalendarFinding =
 
 /** Fewer equal events may be a coincidence. */
 const SAME_EVENTS = 3;
+
+/** CalDAV servers do not say what a calendar is for, so its name and whole days have to tell. */
+const REFERENCE_NAME =
+  /holiday|festiv|feiertag|férié|feriado|birthday|complean|geburtstag|anniversaire|cumplea/i;
 
 /** Two copies of an event share its id, or its title and times when a provider renames the id. */
 function keys(e: ReviewEvent): string[] {
@@ -130,7 +135,8 @@ export function reviewCalendars(calendars: readonly ReviewCalendar[]): CalendarF
 
   const ids = (test: (c: ReviewCalendar) => boolean) => single.filter(test).map((c) => c.id);
   const isReference = (c: ReviewCalendar) =>
-    c.kind === "reference" || (c.readOnly && c.events.every((e) => e.allDay));
+    c.kind === "reference" ||
+    ((c.readOnly || REFERENCE_NAME.test(c.name)) && c.events.every((e) => e.allDay));
   const inTheWay = (c: ReviewCalendar) =>
     c.blocks && !c.destination && c.events.some((e) => e.busy);
   add({

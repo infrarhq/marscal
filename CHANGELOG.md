@@ -6,6 +6,19 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+
+- Connected apps: after you allow an app on your own computer, such as Codex or Claude Code, Marscal
+  says when it is connected and what to do next. The bare page of the app closes by itself. The list
+  of connected apps is up to date when you come back to it.
+
+### Fixed
+
+- Calendar review: holiday and birthday calendars on CalDAV servers are recognised by their name, and
+  a calendar whose events are all marked as free says so instead of looking like it blocks bookings.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
@@ -91,6 +104,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.2.1]: https://github.com/infrarhq/marscal/releases/tag/v0.2.1
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.4]: https://github.com/infrarhq/marscal/releases/tag/v0.1.4
 [0.1.3]: https://github.com/infrarhq/marscal/releases/tag/v0.1.3

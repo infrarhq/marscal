@@ -1,6 +1,6 @@
 import type { ConnectedApp } from "@marscal/contracts";
 import { DateTime } from "luxon";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { api } from "../../api";
 import { Icon } from "../../components/icons";
 import "../../components/public/embed-admin.css";
@@ -154,6 +154,18 @@ export function ConnectedAppsPage() {
   const toast = useToast();
   const confirm = useConfirm();
   const { data, error, reload, setData } = useLoad(() => api.connectedApps());
+  // Apps connect from another tab or a terminal: the list is up to date on the way back.
+  const refresh = useEffectEvent(() => {
+    if (!document.hidden) void reload();
+  });
+  useEffect(() => {
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const [removing, setRemoving] = useState<string | null>(null);
 
   const remove = async (app: ConnectedApp) => {

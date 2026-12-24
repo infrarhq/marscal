@@ -86,6 +86,35 @@
   font: var(--type-caption);
   color: var(--muted);
 }
+/* How it went, for an app on the person's own computer. */
+.connect-ending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-16) 0;
+  text-align: center;
+}
+.connect-ending p {
+  margin: 0;
+  color: var(--text-2);
+}
+.connect-ending .btn {
+  margin-top: var(--space-8);
+}
+.connect-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--icon);
+}
+.connect-mark.done {
+  background: var(--success-soft);
+  color: var(--success);
+}
 .connect-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

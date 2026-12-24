@@ -269,7 +269,7 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
         const asked = checkRequest(config, request);
         if (!approve) throw new RequestRefused("access_denied", "The person did not allow it");
         const scopes = asked.filter((s) => s !== "marscal:write" || write);
-        const code = await withTx(db, async (tx) => {
+        const { id, code } = await withTx(db, async (tx) => {
           const { rows } = await tx.query<{ id: string }>(
             "INSERT INTO oauth_grants (user_id, client_id, client_name, scopes) VALUES ($1, $2, $3, $4) RETURNING id",
             [user.id, client.id, client.name, scopes],
@@ -282,16 +282,17 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
             { type: "connected_app", id },
             { name: client.name, host: client.host, scopes },
           );
-          return issue(tx, id, "code", CODE_SECONDS, {
+          const code = await issue(tx, id, "code", CODE_SECONDS, {
             redirectUri: request.redirect_uri ?? "",
             challenge: request.code_challenge ?? "",
           });
+          return { id, code };
         });
-        return { url: answerUrl(config, request, { code }) };
+        return { id, url: answerUrl(config, request, { code }) };
       } catch (err) {
         if (!(err instanceof RequestRefused)) throw err;
         const answer = { error: err.code, error_description: err.message };
-        return { url: answerUrl(config, request, answer) };
+        return { id: null, url: answerUrl(config, request, answer) };
       }
     },
   );

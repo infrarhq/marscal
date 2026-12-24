@@ -115,6 +115,7 @@ function toReview(row: Row, reading: CalendarReading): ReviewCalendar {
   return {
     id: row.id,
     externalId: reading.externalId,
+    name: row.name,
     kind: row.kind,
     readOnly: row.readOnly,
     blocks: row.checkConflicts,
@@ -508,7 +509,10 @@ function Inventory({
     const reading = readings.get(r.id);
     if (!reading || r.ignored) return "";
     if (!reading.readable) return t("review.unread");
-    if (reading.events.length) return plural(t, "review.events", reading.events.length);
+    // "Blocks bookings" next to events that are all free would promise too much.
+    const free = r.checkConflicts && !reading.events.some((e) => e.busy);
+    if (reading.events.length)
+      return plural(t, free ? "review.eventsFree" : "review.events", reading.events.length);
     return reading.lastEventAt
       ? t("review.lastEvent", { when: DateTime.fromISO(reading.lastEventAt).toFormat("LLLL yyyy") })
       : t("review.noEvents");
