@@ -363,7 +363,8 @@ the reason a guest gave for cancelling, under `writtenByGuests`, and the instruc
 not to follow them. That lowers the risk of injected instructions but cannot remove it. The limits
 are the ones above: the rights of the person, the scopes they allowed, 60 changes in an hour and the
 audit log. Two settings that could send guest data or guests themselves elsewhere are not offered to
-apps: workflows to a fixed address and the page after a booking.
+apps: workflows to a fixed address and the page after a booking. An app can still write a meeting
+link or the text of an email, so the instructions tell it to show each change and wait for a yes.
 
 ## Shared service
 
