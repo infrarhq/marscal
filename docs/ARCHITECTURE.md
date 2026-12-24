@@ -349,6 +349,9 @@ Marscal is the OAuth 2.1 authorization server for this endpoint alone:
   works for a minute, for answers that got lost.
 - These tokens work at `/mcp` and nowhere else. Sessions and API keys do not work there.
 - Consent needs a browser session. An API key cannot connect an app.
+- An app on the person's own computer takes its answer in a second tab. The consent page waits until
+  the code has been used, closes that tab and says that the app is connected. If the browser blocks
+  the tab, the page itself goes to the app as usual.
 
 Guests write part of what the tools return. Lists leave their notes out. The detail puts them, and
 the reason a guest gave for cancelling, under `writtenByGuests`, and the instructions tell the app

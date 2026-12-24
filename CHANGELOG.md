@@ -6,6 +6,12 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- Connected apps: after you allow an app on your own computer, such as Codex or Claude Code, Marscal
+  says when it is connected and what to do next. The bare page of the app closes by itself. The list
+  of connected apps is up to date when you come back to it.
+
 ### Fixed
 
 - Calendar review: holiday and birthday calendars on CalDAV servers are recognised by their name, and

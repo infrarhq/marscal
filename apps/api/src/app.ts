@@ -248,6 +248,13 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
       );
       reply.header("cross-origin-resource-policy", "cross-origin");
     }
+    // The consent page, also when it comes after signing in, closes the tab in which an app on
+    // the person's computer took its answer. That tab starts on a page without any data: Safari
+    // lets go of a tab that inherits the policy of its opener.
+    const path = req.url.split("?")[0] ?? "";
+    if (path === AUTHORIZE_PATH || path === "/login")
+      reply.header("cross-origin-opener-policy", "same-origin-allow-popups");
+    if (path === "/connecting.html") reply.header("cross-origin-opener-policy", "unsafe-none");
     // The reference is static, with inline styles of its own.
     if (req.url.startsWith("/api/docs"))
       reply.header(

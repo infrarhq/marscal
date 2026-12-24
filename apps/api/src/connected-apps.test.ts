@@ -205,7 +205,40 @@ describe.skipIf(!(await databaseAvailable()))("connected apps", () => {
     const url = new URL(denied.body.url);
     expect(url.searchParams.get("error")).toBe("access_denied");
     expect(url.searchParams.get("iss")).toBe(PUBLIC_URL);
+    expect(denied.body.id).toBeNull();
     expect((await host("GET", "/api/connected-apps")).body.apps).toEqual([]);
+  });
+
+  it("lists a connection only once the app has used its code", async () => {
+    const { verifier, request } = authorization(PUBLIC_URL, {
+      client_id: APPS.codex.client_id,
+      redirect_uri: "http://127.0.0.1:49152/callback",
+    });
+    const { body } = await host("POST", "/api/oauth/authorization", {
+      request,
+      approve: true,
+      write: false,
+    });
+    const listed = async () =>
+      (await host("GET", "/api/connected-apps")).body.apps.map((a: { id: string }) => a.id);
+    expect(await listed()).not.toContain(body.id);
+    const exchanged = await form(h.app, "/oauth/token", {
+      grant_type: "authorization_code",
+      code: new URL(body.url).searchParams.get("code") ?? "",
+      code_verifier: verifier,
+      client_id: request.client_id,
+    });
+    expect(exchanged.status).toBe(200);
+    expect(await listed()).toContain(body.id);
+    expect((await host("DELETE", `/api/connected-apps/${body.id}`)).status).toBe(204);
+  });
+
+  it("lets the consent page close the tab of an app, and no other page", async () => {
+    const policy = async (path: string) =>
+      (await h.app.inject(path)).headers["cross-origin-opener-policy"];
+    expect(await policy("/oauth/authorize?client_id=x")).toBe("same-origin-allow-popups");
+    expect(await policy("/connecting.html")).toBe("unsafe-none");
+    expect(await policy("/app/bookings")).toBe("same-origin");
   });
 
   it("exchanges a code once, for the app and the address it was made for", async () => {

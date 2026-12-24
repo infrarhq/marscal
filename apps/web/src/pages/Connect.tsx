@@ -9,6 +9,7 @@ import {
   Button,
   ErrorNote,
   Skeleton,
+  Spinner,
   ToggleRow,
   useAction,
   useLoad,
@@ -40,6 +41,33 @@ function readRequest(search: string): AuthorizationQuery {
   return request;
 }
 
+/** The code an app receives works for two minutes. */
+const CODE_MS = 120_000;
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const TAB_PAGE = "/connecting.html";
+
+/** The new tab can be sent on, and closed later, once its own page is there. */
+async function ready(tab: Window): Promise<boolean> {
+  for (let i = 0; i < 60 && !tab.closed; i++) {
+    if (tab.location.pathname === TAB_PAGE && tab.document.readyState === "complete") return true;
+    await pause(50);
+  }
+  return false;
+}
+
+/** Waits until the app has used its code: only then is it connected. */
+async function connected(id: string): Promise<boolean> {
+  const until = Date.now() + CODE_MS;
+  while (Date.now() < until) {
+    await pause(1000);
+    const list = await api.connectedApps().catch(() => undefined);
+    if (list?.apps.some((app) => app.id === id)) return true;
+  }
+  return false;
+}
+
 /** /oauth/authorize: a person decides whether an app may use Marscal for them. */
 export function ConnectPage() {
   const t = useT();
@@ -54,6 +82,7 @@ export function ConnectPage() {
   );
   const [write, setWrite] = useState(true);
   const [leaving, setLeaving] = useState(false);
+  const [ending, setEnding] = useState<"waiting" | "done" | "late">();
   const decision = useAction();
 
   useEffect(() => {
@@ -72,7 +101,22 @@ export function ConnectPage() {
   }, [data]);
 
   const decide = async (approve: boolean) => {
+    // An app on this computer answers with a bare page of its own. It opens in another tab, so
+    // that this one can say how it went. Without that tab the browser goes there as usual.
+    // It has to open during the click, or browsers block it.
+    const local = approve && consent?.returnHost === null;
+    const tab = local ? window.open(TAB_PAGE, "_blank") : null;
     const result = await decision.run(() => api.decideAuthorization({ request, approve, write }));
+    if (tab && result?.id && (await ready(tab).catch(() => false))) {
+      tab.location.replace(result.url);
+      setEnding("waiting");
+      const done = await connected(result.id);
+      // An app that failed says why in its tab.
+      if (done) tab.close();
+      setEnding(done ? "done" : "late");
+      return;
+    }
+    tab?.close();
     if (!result) return;
     setLeaving(true);
     window.location.assign(result.url);
@@ -123,6 +167,26 @@ export function ConnectPage() {
             <Skeleton width="70%" height={28} />
             <Skeleton height={56} radius={8} />
             <Skeleton height={120} radius={8} />
+          </div>
+        ) : ending ? (
+          <div className="connect-ending" role="status">
+            <span className={`connect-mark ${ending}`} aria-hidden="true">
+              {ending === "waiting" ? (
+                <Spinner />
+              ) : (
+                <Icon name={ending === "done" ? "check" : "alert"} size={22} />
+              )}
+            </span>
+            <h1>{t(`connect.${ending}`, { name: consent.name })}</h1>
+            <p>{t(`connect.${ending}Hint`, { name: consent.name })}</p>
+            {ending === "done" && (
+              <>
+                <p className="connect-note">{t("connect.doneClose")}</p>
+                <Link className="btn" to="/app/connected-apps">
+                  {t("connect.manage")}
+                </Link>
+              </>
+            )}
           </div>
         ) : (
           <>

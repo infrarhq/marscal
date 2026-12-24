@@ -47,7 +47,11 @@ export const AuthorizationDecision = T.Object(
 );
 export type AuthorizationDecision = Static<typeof AuthorizationDecision>;
 
-export const AuthorizationResult = T.Object({ url: T.String() });
+export const AuthorizationResult = T.Object({
+  url: T.String(),
+  /** The new connection, listed among the connected apps once the app has used its code. */
+  id: Nullable(Uuid),
+});
 export type AuthorizationResult = Static<typeof AuthorizationResult>;
 
 export const ConnectedApp = T.Object({
