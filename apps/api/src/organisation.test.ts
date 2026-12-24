@@ -202,6 +202,16 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
       "/embed/owner/intro",
     ])
       expect((await publicClient("GET", path)).status, path).toBe(404);
+    for (const [path, status] of [
+      ["/login", 200],
+      ["/app/bookings", 200],
+      ["/infrar/owner/intro", 200],
+      ["/owner/intro", 404],
+    ] as const) {
+      const head = await h.app.inject({ method: "HEAD", url: path });
+      expect(head.statusCode, path).toBe(status);
+      expect(head.body).toBe("");
+    }
   });
 
   it("updates guest manage, reschedule and outbox links while preserving bookings", async () => {

@@ -64,10 +64,10 @@ function Home() {
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <BrowserRouter>
-      <FeedbackWidget />
       <ToastProvider>
         <ConfirmProvider>
           <SessionProvider>
+            <FeedbackWidget />
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<Home />} />
