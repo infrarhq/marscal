@@ -6,6 +6,8 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
 ### Changed
 
 - Connected apps: after you allow an app on your own computer, such as Codex or Claude Code, Marscal
@@ -102,6 +104,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.2.1]: https://github.com/infrarhq/marscal/releases/tag/v0.2.1
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.4]: https://github.com/infrarhq/marscal/releases/tag/v0.1.4
 [0.1.3]: https://github.com/infrarhq/marscal/releases/tag/v0.1.3
