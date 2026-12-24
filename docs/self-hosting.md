@@ -6,23 +6,30 @@ There is no licence server, cloud account or Infrar credential to configure.
 The Compose file in the repository root is for development. Do not use it, or its
 mock identity provider, for this installation.
 
-## Install from source
+## Install
 
-Use a clean checkout of a reviewed revision, Docker with Compose v2 supporting
-`--wait`, OpenSSL, a dedicated host with persistent storage, a DNS name and
-an SMTP relay. Run commands as the operator who controls Docker. Do not put
-secrets, backups or a live installation in the build context.
+You need Docker with Compose v2 supporting `--wait`, OpenSSL, a dedicated host with
+persistent storage, a DNS name and an SMTP relay. Run commands as the operator who
+controls Docker.
 
-From the repository root:
+Every [release](https://github.com/infrarhq/marscal/releases) has a public image for AMD64
+and ARM64. Take the deployment files from the same version:
 
 ```sh
-version=$(git rev-parse --short=12 HEAD)
-docker build -t "marscal:$version" .
-printf 'Set MARSCAL_IMAGE=marscal:%s\n' "$version"
-mkdir -m 700 ../marscal-instance
-cp deploy/self-hosted/{compose.yaml,check.mjs,init.sql,setup.sh,Caddyfile} ../marscal-instance/
-cd ../marscal-instance
+version=0.1.0    # the release you want to run
+git clone --depth 1 --branch "v$version" https://github.com/infrarhq/marscal.git
+mkdir -m 700 marscal-instance
+cp marscal/deploy/self-hosted/{compose.yaml,check.mjs,init.sql,setup.sh,Caddyfile} marscal-instance/
+cd marscal-instance
 sh setup.sh
+```
+
+The image is `ghcr.io/infrarhq/marscal:0.1.0`, with the version you chose. To build it
+yourself instead, use a clean checkout of a reviewed revision, without secrets, backups or
+a live installation inside it, and run in the repository root:
+
+```sh
+docker build -t "marscal:$(git rev-parse --short=12 HEAD)" .
 ```
 
 Use Bash for the copy command. The first run creates a private `.env` template.
@@ -30,7 +37,7 @@ Edit it with a local editor. Do not source the file. Use single quotes around
 literal values containing dollar signs or spaces. Start from a clean shell:
 exported variables override Compose settings.
 
-* Set `MARSCAL_IMAGE` to the tag above and `MARSCAL_PUBLIC_URL` to the exact
+* Set `MARSCAL_IMAGE` to the image above and `MARSCAL_PUBLIC_URL` to the exact
   HTTPS origin, for example `https://cal.example.org`, without a trailing slash,
   credentials, query, path or fragment. Do not install under a subpath.
 * Set `SMTP_HOST`, `SMTP_PORT`, a verified `SMTP_FROM` and, when needed,
@@ -53,6 +60,9 @@ exported variables override Compose settings.
   if needed. Test a member and an administrator. Both login methods can be
   enabled, but accounts do not merge by email. See [authentication](authentication.md)
   before changing an active provider.
+* **Video calls:** events with a generated link use the public Jitsi service at
+  `meet.jit.si`, outside your installation. To use your own, set
+  `MARSCAL_VIDEO_URL_TEMPLATE`, for example `'https://meet.example.org/{uuid}'`.
 * Embedding is same-origin unless you set `MARSCAL_EMBED_ORIGINS` to trusted
   origins. For optional integrations, add only the required environment
   variables to the application service. See [Configuration](configuration.md).
@@ -136,8 +146,8 @@ Never run `docker compose down -v` on an installation you want to keep.
 
 ## Upgrade and rollback
 
-Rehearse with disposable data first. Build the new revision under a new
-tag. Enter maintenance, stop the application with `docker compose stop marscal`,
+Rehearse with disposable data first. Choose the new release, or build the
+new revision under a new tag. Enter maintenance, stop the application with `docker compose stop marscal`,
 take a final dump and preserve the original files, image and configuration.
 Review release and migration notes, update deployment files in place, keep
 the same keys and change only the image reference and required settings.
@@ -177,12 +187,12 @@ random values with a secret manager, using 32 bytes encoded as base64 for the
 encryption key. Set non-secret options in `config`, not in the Secret.
 
 Example values for a private deployment behind a separately configured
-trusted TLS proxy. Replace the image, origin, admin mailbox and domain.
+trusted TLS proxy. Replace the version, origin, admin mailbox and domain.
 
 ```yaml
 image:
-  repository: registry.example.org/team/marscal
-  tag: "1.2.3"
+  repository: ghcr.io/infrarhq/marscal
+  tag: "0.1.0"
 publicUrl: https://cal.example.org
 existingSecret: marscal-runtime
 config:

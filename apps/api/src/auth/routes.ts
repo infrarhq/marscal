@@ -86,6 +86,7 @@ export async function authRoutes(app: TypedApp, deps: AppDeps): Promise<void> {
       emailLogin: config.emailLogin.enabled,
       instanceName: config.instanceName,
       calendarProviders: { google: !!config.google, microsoft: !!config.microsoft },
+      feedback: !!config.feedback?.secretKey,
       sourceUrl: config.sourceUrl ?? null,
     }),
   );

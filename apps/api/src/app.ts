@@ -399,7 +399,9 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
   if (config.webDist && existsSync(join(config.webDist, "index.html"))) {
     await app.register(fastifyStatic, { root: config.webDist, wildcard: false });
     app.setNotFoundHandler(async (req, reply) => {
-      if (req.method === "GET" && !req.url.startsWith("/api/") && !req.url.startsWith("/scim/")) {
+      // HEAD answers like GET, for uptime monitors and link checkers.
+      const page = req.method === "GET" || req.method === "HEAD";
+      if (page && !req.url.startsWith("/api/") && !req.url.startsWith("/scim/")) {
         const path = req.url.split("?")[0] ?? "/";
         if (path === "/" || path === "/login" || path === "/app" || path.startsWith("/app/"))
           return reply.sendFile("index.html");

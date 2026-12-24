@@ -30,6 +30,9 @@ check(
   "Set both SMTP credentials or neither",
 );
 
+const video = env.MARSCAL_VIDEO_URL_TEMPLATE;
+check(!video || video.includes("{uuid}"), "MARSCAL_VIDEO_URL_TEMPLATE must contain {uuid}");
+
 for (const name of ["MARSCAL_COOKIE_SECRET", "MARSCAL_METRICS_TOKEN"]) {
   check(/^[a-f0-9]{64}$/.test(env[name]), `Restore the generated ${name}`);
 }
