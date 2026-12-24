@@ -1,0 +1,15 @@
+/* What a connected app may do, on the consent page and in Settings. */
+.app-access {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.app-access-read {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-16);
+}
+.app-access .toggle-row {
+  padding: var(--space-16);
+  border-top: 1px solid var(--border);
+}

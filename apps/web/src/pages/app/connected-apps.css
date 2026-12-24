@@ -56,6 +56,14 @@
     grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 32px;
   }
 }
+/* Two by two, so that no app hides behind the edge. */
+@media (max-width: 520px) {
+  .ca-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}
 @media (max-width: 760px) {
   .ca-table .ak-row {
     align-items: start;

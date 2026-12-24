@@ -393,10 +393,14 @@ export function WorkflowsPage() {
           onClose={() => setEditing(null)}
           onSaved={(w, created) => {
             setEditing(null);
-            toast(
-              created ? t("workflows.created", { name: w.name }) : t("workflows.saved"),
-              "success",
-            );
+            const saved = created ? t("workflows.created", { name: w.name }) : t("workflows.saved");
+            const applied =
+              w.appliedTo === undefined
+                ? ""
+                : w.appliedTo === 0
+                  ? t("workflows.applied_none")
+                  : plural(t, "workflows.applied", w.appliedTo);
+            toast([saved, applied].filter(Boolean).join(". "), "success");
             void reload();
           }}
         />

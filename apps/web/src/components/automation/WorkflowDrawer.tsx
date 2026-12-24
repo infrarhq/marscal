@@ -70,6 +70,8 @@ export interface WorkflowDraft {
   body: string;
   active: boolean;
   eventTypeIds: string[];
+  /** Also plans the email for bookings already made, on this save only. */
+  applyToExisting?: boolean;
 }
 
 export function draftFromWorkflow(w: Workflow): WorkflowDraft {
@@ -381,6 +383,7 @@ export function WorkflowComposer({
       body: draft.body,
       active: draft.active,
       eventTypeIds: draft.eventTypeIds.filter((id) => available.some((e) => e.id === id)),
+      ...(timed && draft.applyToExisting ? { applyToExisting: true } : {}),
     };
     const saved = await run(() =>
       workflowId
@@ -454,7 +457,9 @@ export function WorkflowComposer({
     ) : (
       <p className="wf-consequence">
         <Icon name={timed ? "clock" : "mail"} size={14} />
-        {timed ? t("workflows.consequence.timed") : t(`workflows.consequence.${draft.trigger}`)}
+        {timed
+          ? t(`workflows.consequence.${draft.applyToExisting ? "existing" : "timed"}`)
+          : t(`workflows.consequence.${draft.trigger}`)}
       </p>
     );
 
@@ -857,6 +862,14 @@ export function WorkflowComposer({
             </span>
           </div>
           {consequence}
+          {timed && linked.length > 0 && (
+            <Checkbox
+              checked={draft.applyToExisting ?? false}
+              onChange={(applyToExisting) => set({ applyToExisting })}
+              label={t("workflows.existing.label")}
+              description={t(`workflows.existing.${workflowId ? "edit" : "new"}`)}
+            />
+          )}
         </fieldset>
 
         <Field

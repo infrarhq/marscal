@@ -67,20 +67,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.connect-scopes {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-}
-.connect-scope {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--space-16);
-}
-.connect-scopes .toggle-row {
-  padding: var(--space-16);
-  border-top: 1px solid var(--border);
-}
 .connect-note {
   margin: 0;
   font: var(--type-caption);

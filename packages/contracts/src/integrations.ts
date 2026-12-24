@@ -212,6 +212,11 @@ export const WorkflowInput = T.Object(
     active: T.Optional(T.Boolean()),
     teamId: T.Optional(Nullable(Uuid)),
     eventTypeIds: T.Array(Uuid, { maxItems: 200 }),
+    /**
+     * For timed triggers, once, on this save: also plans the email for bookings already made
+     * whose time for it is still ahead. It replaces what this workflow had planned.
+     */
+    applyToExisting: T.Optional(T.Boolean()),
   },
   { additionalProperties: false },
 );
@@ -229,6 +234,8 @@ export const Workflow = T.Object({
   active: T.Boolean(),
   teamId: Nullable(Uuid),
   eventTypeIds: T.Array(Uuid),
+  /** After `applyToExisting`: how many bookings already made have the email planned. */
+  appliedTo: T.Optional(T.Integer()),
 });
 export type Workflow = Static<typeof Workflow>;
 

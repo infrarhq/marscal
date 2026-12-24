@@ -314,6 +314,15 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     );
     const paid = { id: made.data.id, action: "email_hosts" };
     expect((await manage("update_workflow", paid)).text).toContain("team_plan_required");
+    const applied = await manage("update_workflow", { id: made.data.id, applyToExisting: true });
+    expect(applied.error, applied.text).toBe(false);
+    // Planned in the workspace of the person, for its own booking only.
+    expect(applied.data.appliedTo).toBe(1);
+    const planned = await owner.query(
+      "DELETE FROM jobs WHERE kind = 'workflow.run' AND done_at IS NULL RETURNING workspace_id",
+    );
+    const own = await owner.query("SELECT workspace_id FROM users WHERE id = $1", [a.me.id]);
+    expect(planned.rows).toEqual(own.rows);
     const foreign = { ...reminder, eventTypeIds: [b.eventTypeId] };
     expect((await manage("create_workflow", foreign)).text).toContain("not_found");
     const theirs = { id: b.eventTypeId, title: "Mine now" };

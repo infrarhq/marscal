@@ -88,6 +88,15 @@ The wordmarks are drawn artwork, not text: never retype them.
   neutral/1000 canvas, neutral/975 sheet and surfaces, neutral/50 text, light
   primary buttons, red/500 accent.
 
+## Logos of others
+
+`apps/web/src/components/apps` holds logos that belong to others, unchanged: the Claude spark from the
+press kit of Anthropic, the Claude Code character from its product page, the logo that OpenAI names
+for ChatGPT in the public description of the app (`logo_uri`), and the Codex icon from its product
+page, in a smaller size. They only say which app is meant, always next to its name.
+Do not recolour or redraw them, do not use them on the website or in marketing, and never suggest a
+partnership. The app is recognised by its verified address, because any app can choose its own name.
+
 ## Interface decisions
 
 Tokens and components are in the [design system](design-system.md).

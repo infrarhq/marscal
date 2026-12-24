@@ -615,6 +615,102 @@ describe.skipIf(!dbUp)("marscal features", () => {
       );
       expect(pending.rowCount).toBe(0);
     });
+
+    it("applies a timed workflow to bookings already made, once for each", async () => {
+      const e = await newEvent({ slug: "already", title: "Already" });
+      const other = await newEvent({ slug: "already-other", title: "Other" });
+      const book = async (eventTypeId: string, start: string, email: string) => {
+        const res = await anon("POST", "/api/public/bookings", {
+          eventTypeId,
+          start,
+          attendee: guest(email, "Ada"),
+        });
+        expect(res.status, JSON.stringify(res.body)).toBe(201);
+        return res.body as { uid: string; manageToken: string };
+      };
+      const planned = async () =>
+        (
+          await h.db.query(
+            `SELECT b.uid, j.run_at FROM jobs j JOIN bookings b ON b.id::text = j.payload->>'bookingId'
+              WHERE j.kind = 'workflow.run' AND j.done_at IS NULL AND j.failed_at IS NULL ORDER BY j.run_at`,
+          )
+        ).rows.map((r) => [r.uid, r.run_at.toISOString()]);
+      const first = await book(e.id, at("10:00", plusDays(11)), "one@example.com");
+      const second = await book(e.id, at("11:00", plusDays(11)), "two@example.com");
+      const cancelled = await book(e.id, at("12:00", plusDays(11)), "three@example.com");
+      await anon("POST", `/api/public/bookings/${cancelled.uid}/cancel`, {
+        token: cancelled.manageToken,
+      });
+      await book(other.id, at("14:00", plusDays(11)), "four@example.com");
+      await h.drain();
+
+      const input = {
+        name: "Reminder",
+        trigger: "before_start",
+        offsetMinutes: 60,
+        action: "email_attendees",
+        subject: "Soon: {event_title}",
+        body: "Hi {attendee_name}",
+        eventTypeIds: [e.id],
+      };
+      const plain = await host("POST", "/api/workflows", input);
+      expect(plain.body.appliedTo).toBeUndefined();
+      expect(await planned()).toEqual([]);
+      await host("DELETE", `/api/workflows/${plain.body.id}`);
+
+      // A booking whose event is still in the queue must not get the email twice.
+      const third = await book(e.id, at("15:00", plusDays(11)), "five@example.com");
+      const made = await host("POST", "/api/workflows", { ...input, applyToExisting: true });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      expect(made.body.appliedTo).toBe(3);
+      await h.drain();
+      expect(await planned()).toEqual([
+        [first.uid, at("09:00", plusDays(11))],
+        [second.uid, at("10:00", plusDays(11))],
+        [third.uid, at("14:00", plusDays(11))],
+      ]);
+
+      // A new time replaces the old one only when asked.
+      const url = `/api/workflows/${made.body.id}`;
+      await host("PUT", url, { ...input, offsetMinutes: 120 });
+      expect((await planned())[0]).toEqual([first.uid, at("09:00", plusDays(11))]);
+      const moved = await host("PUT", url, { ...input, offsetMinutes: 120, applyToExisting: true });
+      expect(moved.body.appliedTo).toBe(3);
+      expect((await planned()).map(([, time]) => time)).toEqual([
+        at("08:00", plusDays(11)),
+        at("09:00", plusDays(11)),
+        at("13:00", plusDays(11)),
+      ]);
+
+      // Thirty days before the start is in the past for all of them.
+      const late = await host("PUT", url, {
+        ...input,
+        offsetMinutes: 43200,
+        applyToExisting: true,
+      });
+      expect(late.body.appliedTo).toBe(0);
+      expect(await planned()).toEqual([]);
+
+      const after = { ...input, trigger: "after_end", offsetMinutes: 0, applyToExisting: true };
+      expect((await host("PUT", url, after)).body.appliedTo).toBe(3);
+      const cancel = { token: first.manageToken };
+      await anon("POST", `/api/public/bookings/${first.uid}/cancel`, cancel);
+      await h.drain();
+      expect((await planned()).map(([uid]) => uid)).toEqual([second.uid, third.uid]);
+      await h.db.query("UPDATE jobs SET run_at = now() WHERE kind = 'workflow.run'");
+      h.mailer.sent.length = 0;
+      await h.drain();
+      expect(
+        h.mailer.sent
+          .filter((m) => m.subject === "Soon: Already")
+          .map((m) => m.to)
+          .sort(),
+      ).toEqual(["five@example.com", "two@example.com"]);
+
+      const booked = { ...input, trigger: "booked", applyToExisting: true };
+      expect((await host("PUT", url, booked)).body.error).toBe("not_timed");
+      await host("DELETE", url);
+    });
   });
 
   describe("routing forms", () => {
