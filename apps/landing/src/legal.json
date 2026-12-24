@@ -1,0 +1,537 @@
+{
+  "version": "2026-12-23",
+  "updated": "Last updated 23 December 2026",
+  "documents": [
+    {
+      "slug": "legal",
+      "title": "Legal information",
+      "summary": "The service provider, our terms and how Marscal handles your data.",
+      "sections": [
+        {
+          "id": "provider",
+          "title": "Who provides Marscal",
+          "paragraphs": [
+            "Marscal is an Infrar product. The website and managed cloud service are operated and supplied by **QODE S.R.L.**, an Italian limited liability company. Infrar is a brand, not a separate contracting company.",
+            "Registered office: Piazza Statuto 14, 10122 Torino (TO), Italy. VAT number, tax code and registration number in the Turin Company Register: **13151190017**. Paid-in share capital: **€3,000.00**.",
+            "Service and commercial enquiries: [hello@infrar.io](mailto:hello@infrar.io). Privacy requests: [privacy@infrar.io](mailto:privacy@infrar.io). These contacts also receive requests for account closure, data return and complaints."
+          ]
+        },
+        {
+          "id": "documents",
+          "title": "Documents for the managed service",
+          "paragraphs": [
+            "The documents below describe the Qode-operated website and Marscal cloud. They do not make Qode the operator of independent self-hosted installations."
+          ],
+          "documents": true
+        },
+        {
+          "id": "availability",
+          "title": "Current availability",
+          "paragraphs": [
+            "Public registration for the cloud service is open. Creating an account opens a free Personal workspace and creates no payment obligation. Payment collection is not connected. A displayed billing estimate or invitation does not constitute a paid order.",
+            "Paid cloud subscriptions, when offered, are available to businesses, organisations and people buying for their trade or profession. They are not offered for personal consumer purchases. Guests can book with an organisation without buying a subscription."
+          ]
+        },
+        {
+          "id": "software",
+          "title": "Open source software",
+          "paragraphs": [
+            "Marscal is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0.html). All product features are available for independent self-hosting under that licence. Charges for the managed service cover hosting, updates, backups and operation.",
+            "The cloud terms do not replace or restrict the rights granted by the software licence. Brand artwork, third-party materials and licensed fonts may have separate rights. Contact us if you need the corresponding source for the version running on our service."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "terms",
+      "title": "Terms of service",
+      "summary": "Terms for the managed cloud service, including acceptable use and the software licence.",
+      "sections": [
+        {
+          "id": "parties",
+          "title": "Provider, scope and eligibility",
+          "paragraphs": [
+            "These terms govern Marscal cloud supplied by QODE S.R.L. (Qode, we or us), identified in our [legal information](/legal/). The customer is the organisation or professional accepting a service order. Its authorised members use the service on its behalf.",
+            "Paid orders are offered only for business, organisational, trade or professional purposes. A person acting for a business must have authority to bind it and provide accurate business and invoicing details. An individual can purchase for their profession; subscriptions for predominantly personal consumer purposes are not offered. Nothing here removes any mandatory rights that apply to a person who is legally a consumer.",
+            "The free service agreement is formed when you create a workspace and expressly accept these terms and the [data processing agreement](/dpa/). We record the accepted version and the time. A paid order is formed through express acceptance of these terms and the order details, or a written agreement with Qode. Browsing, creating a free account, accepting an invitation, viewing a price estimate or selecting a billing preference does not by itself place a paid order. Public purchasing is not yet available."
+          ]
+        },
+        {
+          "id": "service",
+          "title": "What the service provides",
+          "paragraphs": [
+            "Marscal provides booking pages, availability, calendar connections, team scheduling and related notifications and automation. The plan and any separately agreed implementation or support work are described in the accepted order.",
+            "You administer your organisation, its members, calendars, event types and booking rules. You are responsible for checking settings and for ensuring that people you authorise can use the service lawfully. Keep recovery methods and integration credentials secure, remove access when it is no longer needed and tell us promptly about suspected compromise.",
+            "The service depends on email, identity, calendar and meeting providers. Their availability, quotas and delivery rules can affect sign-in, available slots, meeting links and notifications. A booking is not a guarantee that a guest will attend or that a third-party message will arrive."
+          ]
+        },
+        {
+          "id": "plans",
+          "title": "Plans, members and prices",
+          "paragraphs": [
+            "Personal provides one bookable member at no charge. Team is priced at **€12 per active member per month**, or **€120 per active member per year** with annual billing. Annual billing is equivalent to €10 per member per month, charged for the year. Applicable taxes are identified in the order before acceptance.",
+            "Every enabled, admitted organisation member counts as a Team member, including administrators and members provisioned through company identity systems. Guests booking with you do not count. Pending invitations reserve places within the organisation's member allowance. Removing or disabling a member frees a place; it does not automatically refund an already paid period.",
+            "The order must state the member allowance, billing period, payable total, tax treatment, payment timing and whether renewal applies. Any additional charge or proration for changing the allowance must be disclosed and accepted before it is applied. A billing estimate is not payment confirmation."
+          ]
+        },
+        {
+          "id": "trials",
+          "title": "Trials and free access",
+          "paragraphs": [
+            "An organisation may start the offered 14-day Team trial once, with up to 25 members. Starting a trial does not by itself authorise a charge. Unless paid Team access or another express grant is in place, expiry returns booking access to the retained Personal member. Other members and new team reservations stop being bookable; existing bookings are retained.",
+            "Free access may have reasonable capacity or anti-abuse limits, including a daily number of emails for each workspace. We will explain material changes affecting your use and give reasonable notice when practicable. A free plan does not include a service level or guaranteed support response unless separately agreed."
+          ]
+        },
+        {
+          "id": "payments",
+          "title": "Payment, renewal and cancellation",
+          "paragraphs": [
+            "No payment card collection or automatic billing is currently connected to Marscal. Future paid orders will identify the payment method and provider before you pay. We will not charge merely because you created an account, started a trial or saved a company profile.",
+            "A paid term ends on its stated date unless an expressly accepted order provides for renewal. Renewal prices and timing must be disclosed in that order. You can request non-renewal or account closure at [hello@infrar.io](mailto:hello@infrar.io); we will confirm the effective date. If a cancellation interface is offered, you can use that instead. Access normally continues to the end of the paid term.",
+            "For business orders, unused time is not automatically refunded after voluntary cancellation unless the order or applicable law provides otherwise. If we terminate a prepaid service for reasons other than your breach, we will refund the unused portion. A material failure to supply the agreed service remains subject to the remedies required by applicable law.",
+            "We will give notice of a failed payment and a reasonable opportunity to resolve it before restricting paid service, except where immediate action is legally required or necessary to prevent abuse. Downgrade or suspension can stop new bookings and integrations. It is distinct from a request to erase data."
+          ]
+        },
+        {
+          "id": "acceptable-use",
+          "title": "Acceptable use",
+          "paragraphs": [
+            "Use Marscal lawfully and respect the privacy and rights of guests, colleagues and third parties. Supply booking notices, permissions and lawful grounds for the data you collect. Send messages only where you are entitled to do so and honour applicable objections and withdrawals."
+          ],
+          "items": [
+            "Do not send spam, phishing or malicious content, impersonate another person or use the service to facilitate unlawful activity.",
+            "Do not access another organisation's data, bypass access controls, attack the service or intentionally exhaust its resources. Obtain written authorisation before intrusive security testing.",
+            "Do not use booking questions or free text to collect payment card details, passwords or sensitive personal data unless separately agreed safeguards and a valid legal basis are in place.",
+            "Do not rely on Marscal for emergency response or another use where a scheduling or notification failure could cause serious harm."
+          ]
+        },
+        {
+          "id": "data",
+          "title": "Customer data and privacy",
+          "paragraphs": [
+            "You retain rights in your customer content. You authorise Qode to process it only as needed to provide the service, follow documented instructions and meet legal obligations. We do not acquire ownership of your booking data.",
+            "The [privacy notice](/privacy/) explains processing for which Qode is a controller. The [data processing agreement](/dpa/) governs personal data processed on behalf of an organisation when incorporated into its service agreement. The [subprocessor list](/subprocessors/) identifies the managed service's infrastructure provider. Your own calendar, identity and meeting suppliers may have separate terms.",
+            "Organisation administrators can manage access and request data return or deletion. Removing a member revokes access and retains booking history; it is not automatic erasure. Contact [privacy@infrar.io](mailto:privacy@infrar.io) for a verified data request. Restrictions required for legal retention or the rights of others will be explained."
+          ]
+        },
+        {
+          "id": "licence",
+          "title": "Software licence and intellectual property",
+          "paragraphs": [
+            "The Marscal software is made available under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0.html). These service terms are not an exclusive or proprietary end user licence and do not reduce your rights to use, inspect, modify, self-host or redistribute software under that licence.",
+            "The Apache License's applicable conditions continue to apply. Our service charges do not grant an exclusive right to the code or a right to use trademarks, brand artwork or third-party licensed fonts beyond their applicable permissions.",
+            "A customer operating its own installation is responsible for its hosting, security, notices and service contracts. Qode provides support or operation for it only where separately agreed."
+          ]
+        },
+        {
+          "id": "availability",
+          "title": "Maintenance, support and changes",
+          "paragraphs": [
+            "We maintain and update the managed service. Maintenance, incidents and external providers can interrupt access. No uptime percentage, continuous availability, certification or support response time is promised unless an accepted order expressly includes it.",
+            "We will give reasonable notice of planned changes that materially reduce a paid service and provide a practical way to discuss migration or cancellation. Urgent security and legal changes may need to take effect immediately. Changes to price or renewal terms apply only prospectively with notice before the affected order or renewal."
+          ]
+        },
+        {
+          "id": "suspension",
+          "title": "Suspension and end of service",
+          "paragraphs": [
+            "We may restrict access where reasonably necessary to address a security incident, unlawful use, a material breach or a legal requirement. We will explain the reason and give an opportunity to remedy it when lawful and practical, limiting the restriction to what is needed.",
+            "On closure, an authorised administrator can request return or deletion of customer data under the data processing agreement. We will explain the available format and any applicable retention. Make a return request before instructing deletion. Backup copies are isolated from normal use and expire or are deleted through the recovery and deletion process."
+          ]
+        },
+        {
+          "id": "responsibility",
+          "title": "Responsibility and applicable law",
+          "paragraphs": [
+            "Each party is responsible for its obligations and breaches under applicable law. Nothing in these terms excludes liability for fraud, deliberate misconduct, gross negligence or another liability that cannot lawfully be excluded. Any additional negotiated service commitments must be set out in the accepted order.",
+            "Italian law governs the service agreement, subject to mandatory applicable protections. Disputes are heard by the courts competent under applicable law. No provision here changes statutory privacy rights or a data subject's right to complain to a supervisory authority.",
+            "Contact [hello@infrar.io](mailto:hello@infrar.io) with a complaint or contractual question. This version applies when expressly accepted with an order. We will notify customers of material proposed changes and obtain further agreement where required. Publication alone does not authorise new charges or establish consent to data processing."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "privacy",
+      "title": "Privacy notice",
+      "summary": "How Qode handles website, account and service data, and how to exercise your rights.",
+      "sections": [
+        {
+          "id": "responsibility",
+          "title": "Who is responsible",
+          "paragraphs": [
+            "QODE S.R.L., identified in our [legal information](/legal/), operates marscal.io and the managed Marscal cloud service. Contact [privacy@infrar.io](mailto:privacy@infrar.io) for privacy questions and rights requests.",
+            "Qode is a controller for its website, waitlist, commercial relationships, service administration and security activities. For booking and organisation data handled on a customer's instructions, that organisation is normally the controller and Qode acts as its processor under the [data processing agreement](/dpa/). An independently self-hosted installation has its own operator and privacy notice.",
+            "If you are booking with an organisation, contact it about its booking purpose, questions, recipients and retention. Its organiser may also give you a separate notice. We will assist with a request relating to hosted data and direct it to the appropriate controller when needed."
+          ]
+        },
+        {
+          "id": "purposes",
+          "title": "What we process and why",
+          "paragraphs": [],
+          "table": {
+            "caption": "Processing for which Qode is a controller",
+            "headers": ["Activity and data", "Purpose", "Legal basis"],
+            "rows": [
+              [
+                "Former waitlist, closed on 23 December 2026: email, selected use and submitted language",
+                "Send the cloud availability information you requested",
+                "Your consent, withdrawn at any time"
+              ],
+              [
+                "Enquiries and support: contact details, messages and relevant diagnostic information",
+                "Respond, provide support and handle your request",
+                "Steps towards or performance of a contract with you; legitimate interests in supporting a customer organisation where you are its contact"
+              ],
+              [
+                "Account administration: identity, work email, role, organisation, sign-in or provisioning details, and the version and time of accepted terms",
+                "Provide and administer access and maintain the customer relationship",
+                "Contract with you where applicable; legitimate interests in administering an organisation's service"
+              ],
+              [
+                "Company and invoice details supplied by an administrator",
+                "Prepare and administer business orders and meet applicable accounting obligations",
+                "Contract or legitimate interests in business administration; legal obligations for required records"
+              ],
+              [
+                "Request metadata and security records: IP address, time, request details, authentication events and errors",
+                "Operate the service, investigate faults, prevent abuse and protect accounts",
+                "Legitimate interests in reliable and secure operation; legal obligations where applicable"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "booking-data",
+          "title": "Organisation and booking data",
+          "paragraphs": [
+            "Depending on the customer's configuration, hosted data includes member names and work emails, roles and teams, availability, time zones, event settings, guest contact details, booking times, answers, cancellations, routing responses and related notifications, calendar references and audit records. Optional invoicing information is private to organisation administrators.",
+            "Sign-in can involve an employer's identity provider, email codes, passkey public keys, authenticator configuration and recovery information. Passkey biometrics remain with your device or credential provider; Marscal does not receive a fingerprint or facial scan. The identity provider supplies the identity and group claims configured for the organisation.",
+            "The organisation determines its purposes and lawful basis for booking data. It must collect only information it needs and provide any required notice. Do not put payment card details, secrets or unnecessary sensitive information into booking questions or support messages."
+          ]
+        },
+        {
+          "id": "calendars",
+          "title": "Connected calendars and integrations",
+          "paragraphs": [
+            "Connecting Google Calendar, Microsoft 365 or CalDAV lets Marscal read the calendar list and availability for calendars selected for conflict checking, and create or remove booking events in the chosen destination calendar. Native meeting links are created when configured. Access tokens or CalDAV credentials and calendar metadata are stored to maintain the connection. Stored integration credentials are encrypted with an application key.",
+            "We use calendar information to deliver the scheduling functions you request. We do not sell it, use it for advertising or use it to train general-purpose AI models. Our use and transfer of information received from Google APIs is subject to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited Use requirements.",
+            "You can disconnect an integration in Marscal and revoke its permissions with its provider. Disconnecting stops future access through that connection; it does not automatically erase existing bookings or copies already sent to calendar participants. Configured webhooks, meeting services and emails send relevant booking data to the destinations chosen by your organisation."
+          ]
+        },
+        {
+          "id": "sources",
+          "title": "Where data comes from and who receives it",
+          "paragraphs": [
+            "We receive data from you, organisation administrators, authorised identity or provisioning providers, booking participants and connected services. An administrator or organiser may supply your details before your first visit. Contact the organisation or us if you need to understand the source of a particular record.",
+            "Authorised Qode personnel may access data where needed for support, operation, security or a lawful request. Our [subprocessor list](/subprocessors/) identifies hosting, backup and transactional email processing. Organisation administrators and booking participants receive information appropriate to their roles; confirmation emails and calendar invitations necessarily disclose relevant event and participant details.",
+            "We may disclose necessary information to professional advisers, competent authorities or other recipients where required by law or to establish, exercise or defend legal claims. We do not sell personal data or run advertising profiles."
+          ]
+        },
+        {
+          "id": "location",
+          "title": "Location and international transfers",
+          "paragraphs": [
+            "The managed service's application and primary database are hosted with Scaleway in France. Configured off-site backups and transactional email also use Scaleway services in the EU. This describes our hosting location, not a guarantee that every recipient or integration processes data only in the EU.",
+            "Your chosen identity, calendar, video, webhook and email recipients may process data elsewhere under their own arrangements. If Qode engages a recipient for a restricted transfer outside the EEA, it must first establish an applicable GDPR transfer basis, such as an adequacy decision or appropriate contractual safeguards, and provide information on request. We do not activate a new subprocessor merely by listing a possible future service."
+          ]
+        },
+        {
+          "id": "retention",
+          "title": "How long data is kept",
+          "paragraphs": [
+            "Waitlist details are kept until we have sent the requested launch information and completed the launch contact process, or until you withdraw consent or request deletion. The waitlist never subscribed anyone to unrelated marketing.",
+            "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. Account closure, data return and erasure can be requested through [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
+            "Session cookies normally expire after 14 days, with a configurable service lifetime. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records.",
+            "Routine database backups are rotated after 14 days locally and expire after 90 days in off-site storage. Release recovery copies are kept for rollback and reviewed when no longer needed for recovery. Deletion requests include recovery copies; copies awaiting expiry are restricted from ordinary use, and any restoration must reapply the deletion instruction.",
+            "Technical logs use size-based rotation, so their lifetime depends on traffic. We retain incident evidence, legal correspondence and accounting records only for the investigation, applicable statutory period or establishment, exercise or defence of legal claims. We can explain the retention applying to a specific request."
+          ]
+        },
+        {
+          "id": "security",
+          "title": "Security and automated processing",
+          "paragraphs": [
+            "Controls include HTTPS, access restrictions, encrypted integration secrets, hashed session and API tokens, database isolation between hosted organisations, background job retries and backups. Optional company sign-in and second factors help administrators protect access. These controls do not imply end-to-end encryption, a particular certification or a guarantee against every incident.",
+            "Marscal can route forms and assign a host using rules selected by the organisation. Qode does not use this to make solely automated decisions with legal or similarly significant effects about you. Ask the organisation to explain its routing rules or arrange human review of its scheduling decisions."
+          ]
+        },
+        {
+          "id": "rights",
+          "title": "Your rights",
+          "paragraphs": [
+            "Subject to the GDPR's conditions, you can request access, correction, erasure, restriction and portability, and object to processing based on legitimate interests. You can withdraw consent at any time without affecting processing that was lawful before withdrawal. You can object to direct marketing at any time.",
+            "Write to [privacy@infrar.io](mailto:privacy@infrar.io). We may need proportionate identity checks and will normally respond within one month, explaining any lawful extension. If Qode is a processor, we will assist the customer controller with the request rather than independently change its records without authority.",
+            "You can complain to the [Italian data protection authority](https://www.garanteprivacy.it/) or the competent supervisory authority where you live, work or believe an infringement occurred. You do not have to contact us first."
+          ]
+        },
+        {
+          "id": "choices",
+          "title": "Your choices and updates",
+          "paragraphs": [
+            "You can browse the marketing website without creating an account. Required sign-in and booking fields are needed to provide the requested function; optional fields can be left empty. Refusing necessary data can prevent that function from working.",
+            "Read the [cookie policy](/cookies/) for cookies and browser storage. Payment collection is not currently connected. Before enabling a payment provider or a materially new processing purpose, we will update the relevant information and provide notice or obtain consent where required. This notice is information about processing, not a request to waive privacy rights."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cookies",
+      "title": "Cookie policy",
+      "summary": "The cookies and browser storage used by the website and managed application.",
+      "sections": [
+        {
+          "id": "scope",
+          "title": "Website and application",
+          "paragraphs": [
+            "QODE S.R.L. operates the website and managed service described in our [legal information](/legal/). The marketing website at marscal.io does not set application cookies or use local storage. The application uses first-party technical cookies for requested sign-in and calendar connection functions, and browser storage for interface preferences.",
+            "We currently use no advertising cookies, analytics trackers, tracking pixels or cross-site profiling. The marketing website loads its scripts, artwork and any available fonts from its own host. No payment provider script is currently loaded."
+          ]
+        },
+        {
+          "id": "inventory",
+          "title": "Application cookies",
+          "paragraphs": [],
+          "table": {
+            "caption": "First-party technical cookies used by Marscal",
+            "headers": ["Name", "Purpose", "Lifetime"],
+            "rows": [
+              [
+                "`marscal_session`",
+                "Authenticate the signed-in member",
+                "14 days by default, or the configured session lifetime; cleared on sign-out"
+              ],
+              [
+                "`marscal_oidc`",
+                "Protect and complete the company sign-in or identity-linking request",
+                "10 minutes; cleared when the callback completes"
+              ],
+              [
+                "`marscal_mfa`",
+                "Keep the second-factor sign-in challenge associated with the browser",
+                "10 minutes; cleared after successful verification"
+              ],
+              [
+                "`marscal_cal_oauth`",
+                "Protect a requested Google or Microsoft calendar connection",
+                "10 minutes; cleared when the connection callback completes"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "storage",
+          "title": "Browser storage",
+          "paragraphs": [
+            "The application remembers the following interface choices in local storage on your device. They are not sent as cookies and are not used for advertising or cross-site tracking. They remain until you clear browser site data or the relevant value is replaced."
+          ],
+          "table": {
+            "caption": "Local storage used for interface preferences",
+            "headers": ["Key", "Purpose"],
+            "rows": [
+              ["`marscal.theme`", "Your selected system, light or dark appearance"],
+              [
+                "`marscal.hour12`",
+                "Your selected 12-hour or 24-hour time display on booking pages"
+              ],
+              ["`marscal.bookings.grouping`", "Your selected day or week grouping for bookings"],
+              [
+                "`marscal.overview.ready.<user id>`",
+                "Remember that the signed-in member dismissed the setup-complete card"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "choices",
+          "title": "Consent and your controls",
+          "paragraphs": [
+            "Technical cookies needed for a service you request do not require prior cookie consent. Preferences are stored to remember the interface choice or dismissal you make. There is no optional tracking category to accept or reject in the current service, so we do not show a tracking-consent banner.",
+            "You can inspect, block or delete cookies and local storage in your browser's website-data settings. Blocking authentication cookies prevents sign-in or calendar connection. Clearing preference storage resets your interface choices. Blocking an embedded frame's storage may prevent preferences being remembered across visits.",
+            "An identity, calendar or meeting provider may set its own cookies when you visit its sign-in or service pages. A website embedding Marscal may have its own tracking. Those operators must explain their own use; this policy describes what our service itself sets."
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Changes and contact",
+          "paragraphs": [
+            "If we add optional trackers, analytics or payment components, we will review their storage and update this policy before activation. Where prior consent is required, the component must remain inactive until a valid choice has been made, with a way to refuse and later withdraw consent.",
+            "For personal data and your rights, see our [privacy notice](/privacy/) or contact [privacy@infrar.io](mailto:privacy@infrar.io). Independent self-hosted operators are responsible for the cookies, configuration and notices of their own installation."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "dpa",
+      "title": "Data processing agreement",
+      "summary": "Terms for Qode processing personal data on a cloud customer's documented instructions.",
+      "sections": [
+        {
+          "id": "parties",
+          "title": "Parties and application",
+          "paragraphs": [
+            "This agreement applies when incorporated into a Marscal cloud order or otherwise expressly agreed in writing. The customer identified in that agreement is the controller and QODE S.R.L., identified in our [legal information](/legal/), is the processor. It supplements the service agreement and takes precedence for the processing of customer personal data where there is a conflict.",
+            "If the customer is itself a processor, it confirms that its controller authorised the processing and Qode acts as a subprocessor on the same relevant instructions. Creating a workspace includes express acceptance of this agreement. Publication of this document alone does not execute it. Qode's processing for its own customer administration and legal obligations is described separately in the [privacy notice](/privacy/)."
+          ]
+        },
+        {
+          "id": "description",
+          "title": "Processing description and instructions",
+          "paragraphs": [],
+          "table": {
+            "caption": "Annex 1: description of the processing",
+            "headers": ["Item", "Description"],
+            "rows": [
+              [
+                "Subject and purpose",
+                "Provide, secure, support and maintain the customer's hosted scheduling instance and its authorised integrations"
+              ],
+              [
+                "Duration",
+                "The service relationship, followed by the instructed return or deletion and applicable restricted recovery-copy retention"
+              ],
+              [
+                "Operations",
+                "Receive, organise, store, consult, calculate availability, transmit authorised notifications and integration requests, export and delete"
+              ],
+              [
+                "People",
+                "Customer administrators, members, contractors, guests, invitees and other contacts whose data the customer supplies"
+              ],
+              [
+                "Personal data",
+                "Identity and work contact details, roles and groups, availability, calendar metadata and credentials, booking and meeting details, answers, routing responses, messages, authentication and audit records"
+              ],
+              [
+                "Sensitive data",
+                "Not required for ordinary scheduling. The customer must avoid collecting special-category or criminal-offence data unless separately agreed instructions and appropriate safeguards are in place"
+              ],
+              [
+                "Location",
+                "Primary hosted application and database in France; authorised infrastructure processing as described in the subprocessor list"
+              ],
+              [
+                "Instructions and contact",
+                "The agreed service, the customer's authorised settings and verified written instructions sent to privacy@infrar.io"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "instructions",
+          "title": "Documented instructions and confidentiality",
+          "paragraphs": [
+            "Qode will process customer personal data only on documented instructions, including instructions about transfers, unless Union or Member State law requires otherwise. In that case Qode will inform the customer of the requirement before processing unless the law prohibits that information on important public-interest grounds.",
+            "Qode will inform the customer promptly if an instruction appears to infringe applicable data protection law and seek clarification before carrying it out. The customer is responsible for its lawful basis, transparency, data accuracy, appropriate permissions and instructions.",
+            "Qode will ensure that people authorised to process the data are bound by confidentiality and have access only as required for their tasks. Customer data will not be sold, used for advertising or used to train general-purpose AI models."
+          ]
+        },
+        {
+          "id": "security",
+          "title": "Technical and organisational measures",
+          "paragraphs": [
+            "Qode will implement measures appropriate to the processing risks under Article 32 GDPR, review their effectiveness and maintain the ability to restore service following an incident. The current service measures are described below; they are not a claim of certification, end-to-end encryption or uninterrupted availability."
+          ],
+          "items": [
+            "HTTPS at the public service boundary; application access through authenticated accounts and role checks; public endpoints protected by applicable request limits.",
+            "Separate application and database services, volumes, networks and application secrets for each hosted organisation; no publicly exposed customer database port.",
+            "Encryption of stored integration credentials with an application key; hashed session, API and guest-management tokens; protected short-lived sign-in state.",
+            "Company identity integration, optional passkeys and authenticator factors, and administrator-controlled membership and access revocation.",
+            "Database constraints for booking consistency, transactional background jobs, retry handling and security-relevant audit records.",
+            "Restricted operational access, software updates, database backups and recovery procedures. Customer-specific backups and recovery must be configured and checked before onboarding that instance.",
+            "Documented handling of authorised support access, rights requests, incidents, retention and deletion, including preventing deleted records being reintroduced after a restore."
+          ]
+        },
+        {
+          "id": "subprocessors",
+          "title": "Subprocessors",
+          "paragraphs": [
+            "The customer gives general written authorisation for the subprocessors identified in the [subprocessor list](/subprocessors/) when this agreement is accepted. Qode must bind each engaged subprocessor to data protection obligations offering equivalent protection for the relevant processing and remains responsible to the customer for that subprocessor's performance of those obligations.",
+            "Qode will notify the customer's designated administrative contact of an intended addition or replacement at least 30 days before it is used, giving a reasonable opportunity to object on data protection grounds. A website update alone is not that notification. The parties will seek an appropriate alternative; if none is reasonably available, the customer may end the affected service before the new processing begins and receive a refund for its unused prepaid portion.",
+            "Qode will not make a restricted transfer outside the EEA without appropriate instructions and a valid GDPR Chapter V mechanism. On request it will explain the mechanism and provide available relevant safeguards. Services independently selected and contracted by the customer are addressed according to their actual role, not automatically treated as Qode subprocessors."
+          ]
+        },
+        {
+          "id": "assistance",
+          "title": "Assistance and individual rights",
+          "paragraphs": [
+            "Taking into account the nature of processing and available information, Qode will assist the customer with data subject requests, security obligations, personal data breach handling, impact assessments and prior consultation with a supervisory authority.",
+            "Qode will promptly pass on a request relating to customer data and will not respond on the customer's behalf without instructions unless legally required. The customer determines how to respond as controller. Qode will supply relevant information and reasonable technical assistance so the customer can meet applicable deadlines."
+          ]
+        },
+        {
+          "id": "incidents",
+          "title": "Personal data breaches",
+          "paragraphs": [
+            "Qode will notify the customer without undue delay after becoming aware of a personal data breach affecting customer data. The initial notice will include available information about the nature of the breach, affected data and people, likely consequences, contact details and measures taken or proposed. Missing information will follow in phases without undue further delay.",
+            "Qode will take appropriate steps to contain, investigate and mitigate the breach, preserve relevant evidence and cooperate with the customer. The customer remains responsible for deciding its notifications to authorities and individuals unless the law requires Qode to act independently."
+          ]
+        },
+        {
+          "id": "return",
+          "title": "Return, deletion and recovery copies",
+          "paragraphs": [
+            "At the end of the service, Qode will, at the customer's choice, return or delete customer personal data and delete existing copies unless applicable Union or Member State law requires retention. Requests can be made by an authorised administrator to [privacy@infrar.io](mailto:privacy@infrar.io). Qode will verify authority, agree the return format and timing, and confirm completion or explain a legal retention requirement.",
+            "Backups and release recovery copies remain protected and outside normal processing while awaiting rotation or deletion. Routine backups on the current hosting configuration rotate after 14 days locally and expire after 90 days off-site. Customer-specific retention and any exceptional recovery copy must be identified and addressed in the deletion process. If a recovery copy is restored, the deletion instruction must be reapplied before ordinary processing resumes.",
+            "Removal of a member or expiry of a paid plan is not itself an instruction to erase the organisation's booking history. The customer can issue a separate documented retention or deletion instruction."
+          ]
+        },
+        {
+          "id": "accountability",
+          "title": "Information and audits",
+          "paragraphs": [
+            "Qode will make available information necessary to demonstrate compliance with this agreement and Article 28 GDPR and allow for and contribute to audits, including inspections, by the customer or an auditor it mandates.",
+            "The parties will arrange reasonable notice, confidentiality and measures protecting other customers and service security. These arrangements must not prevent an effective audit or a supervisory authority's rights. Qode will promptly inform the customer if it believes an audit instruction infringes applicable data protection law.",
+            "This agreement does not reduce either party's duties or liability under the GDPR, including data subjects' rights to remedies and compensation. Changes to the processing description or contractual safeguards require the appropriate notice and agreement; a new webpage version alone does not rewrite an executed agreement."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "subprocessors",
+      "title": "Subprocessors",
+      "summary": "Infrastructure processing used for the Qode-operated Marscal service.",
+      "sections": [
+        {
+          "id": "current",
+          "title": "Current infrastructure provider",
+          "paragraphs": [
+            "This list describes providers engaged by Qode for the managed service. It accompanies the [data processing agreement](/dpa/). Independent self-hosted installations choose their own providers."
+          ],
+          "table": {
+            "caption": "Subprocessor at this document version",
+            "headers": ["Provider", "Service and data", "Location"],
+            "rows": [
+              [
+                "Scaleway SAS",
+                "Compute and storage for application and database data; configured object-storage backups; Transactional Email for recipient addresses and message contents",
+                "France / European Union. The primary application and database are in the Paris region"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "integrations",
+          "title": "Services selected by customers",
+          "paragraphs": [
+            "Google Calendar, Microsoft 365, CalDAV, company identity providers, meeting services and webhook recipients are used only when selected or configured for the organisation. Their role depends on the customer's arrangement and the service involved. They are not all automatically engaged as Qode subprocessors.",
+            "Connecting a service can send it booking information, participants, calendar events or authentication details needed for the requested function. The customer must review its own provider agreements, processing locations and transfer arrangements. Email delivery also involves the recipient's chosen mail provider."
+          ]
+        },
+        {
+          "id": "payments",
+          "title": "Payments and tracking",
+          "paragraphs": [
+            "Stripe and other payment processors are not currently connected. No advertising or third-party analytics provider is currently deployed. We will disclose the relevant provider and its actual role before introducing payment collection or optional tracking."
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Changes and questions",
+          "paragraphs": [
+            "For customers with an agreed data processing agreement, intended subprocessor additions or replacements are notified to the designated administrative contact before use, with the objection process set out in that agreement. Updating this list alone does not replace the required notification.",
+            "Contact [privacy@infrar.io](mailto:privacy@infrar.io) for processing questions, a customer-specific provider list or information about applicable safeguards. Read our [privacy notice](/privacy/) for other recipients and processing roles."
+          ]
+        }
+      ]
+    }
+  ]
+}

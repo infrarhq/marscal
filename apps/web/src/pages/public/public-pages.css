@@ -1,0 +1,985 @@
+/*
+ * Public guest pages: booking confirmation and manage booking (the ticket),
+ * public profile, public routing form. Tokens only, light and dark.
+ * Classes are prefixed `pp-` so they never collide with the booker styles.
+ */
+
+.pp-manage,
+.pp-profile,
+.pp-form-page {
+  --control-field: var(--control-lg);
+  --control-button: var(--control-lg);
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ── Status header ────────────────────────────────────────────────────── */
+.pp-manage {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-40);
+}
+.pp-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+}
+.pp-status h1 {
+  font: var(--type-display-xl);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.pp-status p {
+  font: var(--type-lead);
+  color: var(--muted);
+  max-width: 480px;
+  overflow-wrap: anywhere;
+}
+.pp-status-ring {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-12);
+  background: var(--success-soft);
+  animation: pp-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.pp-ring-core {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  background: var(--success-solid);
+  color: var(--on-accent);
+}
+.pp-status-ring.warning {
+  background: var(--warning-soft);
+}
+.pp-status-ring.warning .pp-ring-core {
+  background: transparent;
+  color: var(--warning);
+}
+@keyframes pp-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* ── Ticket ───────────────────────────────────────────────────────────── */
+.pp-ticket-wrap {
+  position: relative;
+}
+.pp-glow {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -30px;
+  height: 64px;
+  background: var(--glow-infrared);
+  pointer-events: none;
+  animation: pp-glow 1.2s ease-out 0.1s both;
+}
+@keyframes pp-glow {
+  from {
+    opacity: 0;
+    transform: scaleX(0.6);
+  }
+}
+.pp-ticket {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.pp-edge {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: var(--space-16);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pp-edge-line {
+  display: block;
+  height: 3px;
+  background: var(--gradient-infrared-x);
+}
+.pp-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 44px;
+  padding: var(--space-8) var(--space-32);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  font: var(--type-body-strong);
+}
+.pp-ribbon .status {
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+.pp-ticket-body {
+  padding: 28px var(--space-32) var(--space-24);
+}
+.pp-what h2 {
+  font: var(--type-display-l);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pp-what p {
+  margin-top: var(--space-4);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.pp-what {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pp-when {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--space-24);
+}
+.pp-when-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pp-when-cell + .pp-when-cell {
+  border-left: 1px solid var(--border);
+  padding-left: var(--space-20);
+}
+.pp-when-cell .overline {
+  color: var(--muted);
+}
+.pp-figure {
+  font: var(--type-figure-l);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+.pp-caption {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.pp-cap-first {
+  display: inline-block;
+}
+.pp-cap-first::first-letter {
+  text-transform: uppercase;
+}
+.pp-zone-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-16);
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.pp-zone-note svg {
+  flex: none;
+  color: var(--icon);
+}
+
+.pp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--border);
+}
+.pp-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: var(--space-4) 14px;
+  align-items: start;
+}
+.pp-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 6px;
+}
+.pp-row-title {
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+.pp-row-meta {
+  font: var(--type-small);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pp-row-meta.mono {
+  font: var(--type-mono);
+  overflow-wrap: normal;
+}
+.pp-row-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: 2px;
+}
+.pp-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.pp-people li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.pp-people .avatar {
+  margin-top: 1px;
+}
+/* Name, badge and email wrap under each other instead of overflowing the ticket. */
+.pp-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-8);
+  min-width: 0;
+  min-height: 22px;
+}
+.pp-person-name {
+  font: var(--type-body-strong);
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+a.pp-person-name {
+  color: var(--link);
+}
+a.pp-person-name:hover {
+  color: var(--link-hover);
+}
+.pp-person-meta {
+  font: var(--type-small);
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Removing someone the guest added sits at the end of their line. */
+.pp-person-remove {
+  margin-left: auto;
+  flex: none;
+}
+.pp-people + .pp-row-meta {
+  margin-top: var(--space-8);
+}
+
+/* Recurring series inside the ticket. */
+.pp-series {
+  margin-top: var(--space-24);
+  padding-top: var(--space-20);
+  border-top: 1px solid var(--border);
+}
+.pp-series-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+  margin-bottom: var(--space-8);
+}
+.pp-series .overline {
+  color: var(--muted);
+  margin: 0;
+}
+.pp-series ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pp-series li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 40px;
+  padding: var(--space-4) 0;
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.pp-series li + li {
+  border-top: 1px solid var(--border);
+}
+.pp-series li.current {
+  color: var(--text);
+  font-weight: 500;
+}
+.pp-series-when {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.pp-series-when .figure {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+}
+.pp-series-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: none;
+}
+
+/* A request just sent: not a confirmed ticket yet, so the edge is dashed. */
+.pp-ticket.requested {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+/* Inactive meetings: the figures step back, the ribbon tells the state. */
+.pp-ticket.inactive .pp-figure,
+.pp-ticket.inactive .pp-what h2 {
+  color: var(--muted);
+}
+
+/* Perforation: dashed rule with a notch on each edge. */
+.pp-perforation {
+  position: relative;
+  height: 24px;
+  padding: 0 var(--space-24);
+  background-image: linear-gradient(to right, var(--border-strong) 50%, transparent 0);
+  background-size: 8px 1px;
+  background-repeat: repeat-x;
+  background-position: center;
+  background-clip: content-box;
+  background-origin: content-box;
+}
+.pp-perforation::before,
+.pp-perforation::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.pp-perforation::before {
+  left: -13px;
+  clip-path: inset(0 0 0 12px);
+}
+.pp-perforation::after {
+  right: -13px;
+  clip-path: inset(0 12px 0 0);
+}
+.is-embedded .pp-perforation::before,
+.is-embedded .pp-perforation::after {
+  display: none;
+}
+
+.pp-stub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-32) 28px;
+}
+.pp-cal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.pp-cal-title {
+  font: var(--type-small-strong);
+  color: var(--text);
+}
+.pp-cal-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.pp-cal-tiles .btn {
+  width: 100%;
+  min-width: 0;
+}
+.pp-cal-tiles .pp-long {
+  display: none;
+}
+.pp-change-line {
+  text-align: center;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.pp-text-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.pp-text-link:hover {
+  color: var(--link-hover);
+}
+.pp-series-head .pp-text-link {
+  font: var(--type-small);
+  font-weight: 500;
+}
+.pp-actions-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-8);
+}
+.pp-actions-2 .btn {
+  width: 100%;
+}
+.pp-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: var(--space-12) 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.pp-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--icon);
+}
+.pp-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-24);
+}
+.pp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: var(--type-body-strong);
+  color: var(--link);
+}
+.pp-link:hover {
+  color: var(--link-hover);
+}
+.pp-cal-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4) var(--space-12);
+  margin-top: calc(var(--space-16) * -1);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.pp-cal-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+/* Cancel dialog: guest 44px controls, set on the dialog itself so they hold wherever it renders. */
+.pp-dialog {
+  --control-field: var(--control-lg);
+  --control-button: var(--control-lg);
+}
+.pp-cancel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.pp-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.pp-chip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pp-chip-title {
+  font: var(--type-body-strong);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pp-chip-when {
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.pp-chip-when::first-letter {
+  text-transform: uppercase;
+}
+.pp-series-option {
+  padding: 10px var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.pp-cancel textarea {
+  min-height: 96px;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+@media (max-width: 560px) {
+  .pp-manage {
+    gap: var(--space-24);
+  }
+  .pp-status h1 {
+    font: var(--type-display-l);
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .pp-status p {
+    font: var(--type-body);
+  }
+  .pp-status-ring {
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--space-8);
+  }
+  .pp-ring-core {
+    width: 40px;
+    height: 40px;
+  }
+  .pp-ribbon {
+    padding: var(--space-8) var(--space-20);
+  }
+  .pp-ticket-body {
+    padding: var(--space-20) var(--space-20) var(--space-20);
+  }
+  .pp-what h2 {
+    font: var(--type-display-m);
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .pp-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-16);
+    margin-top: var(--space-20);
+  }
+  .pp-when-cell:first-child {
+    grid-column: 1 / -1;
+  }
+  .pp-when-cell:nth-child(2) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .pp-figure {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .pp-rows {
+    margin-top: var(--space-20);
+    padding-top: var(--space-20);
+  }
+  .pp-row-action {
+    grid-column: 2 / -1;
+    padding-top: 0;
+  }
+  .pp-stub {
+    padding: var(--space-12) var(--space-20) var(--space-20);
+  }
+  /* Same rhythm as the active actions: a full width button, the link under it. */
+  .pp-after {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pp-after .pp-link {
+    align-self: center;
+  }
+  .pp-perforation {
+    padding: 0 var(--space-16);
+  }
+  .pp-cal-tiles {
+    grid-template-columns: 1fr;
+  }
+  .pp-cal-tiles .pp-long {
+    display: inline;
+  }
+  .pp-cal-tiles .pp-short {
+    display: none;
+  }
+  .pp-series li {
+    flex-wrap: wrap;
+    row-gap: var(--space-4);
+  }
+  .pp-cal-line {
+    margin-top: calc(var(--space-8) * -1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-status-ring,
+  .pp-glow {
+    animation: none;
+  }
+}
+
+/* ── Public profile ───────────────────────────────────────────────────── */
+.pp-profile {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding-top: var(--space-24);
+}
+.pp-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-20);
+  min-width: 0;
+}
+.pp-identity-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pp-identity-name {
+  font: var(--type-display-xl);
+  font-size: 36px;
+  line-height: 42px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pp-identity-caption {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.pp-bio {
+  font: var(--type-lead);
+  color: var(--text-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 680px;
+  margin-top: calc(var(--space-8) * -1);
+}
+.pp-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+}
+.pp-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.pp-section-head .overline {
+  color: var(--muted);
+}
+.pp-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.pp-event {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: var(--space-4) var(--space-20);
+  min-height: 80px;
+  padding: var(--space-16) var(--space-16) var(--space-16) var(--space-24);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+a.pp-event:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+.pp-event-tab {
+  position: absolute;
+  left: 10px;
+  top: var(--space-16);
+  bottom: var(--space-16);
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.pp-event-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pp-event-title {
+  font: 400 17px / 24px var(--font);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pp-event-desc {
+  font: var(--type-small);
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pp-event-durations {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  white-space: nowrap;
+  justify-self: end;
+}
+.pp-event-figures {
+  font: var(--type-figure-m);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.pp-event-go {
+  color: var(--icon);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+a.pp-event:hover .pp-event-go {
+  color: var(--icon-strong);
+  transform: translateX(2px);
+}
+.pp-empty-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pp-profile.is-embedded {
+  /* Embeds have no card around the identity: keep it off the iframe edge. */
+  padding-top: var(--space-12);
+  gap: var(--space-16);
+}
+.pp-profile.is-embedded .pp-identity {
+  gap: var(--space-12);
+}
+.pp-profile.is-embedded .pp-identity-name {
+  font: var(--type-display-l);
+}
+.pp-profile.is-embedded .pp-bio {
+  font: var(--type-body);
+  margin-top: 0;
+}
+.pp-profile.is-embedded .pp-ways {
+  margin-top: 0;
+}
+
+@media (max-width: 560px) {
+  .pp-profile {
+    padding-top: var(--space-8);
+  }
+  .pp-identity {
+    gap: var(--space-16);
+  }
+  .pp-identity-name {
+    font: var(--type-display-l);
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .pp-bio {
+    font: var(--type-body);
+    font-size: 15px;
+    line-height: 22px;
+    margin-top: 0;
+  }
+  .pp-ways {
+    margin-top: var(--space-8);
+  }
+  .pp-event {
+    grid-template-columns: minmax(0, 1fr) 20px;
+    padding-left: var(--space-20);
+  }
+  .pp-event-durations {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .pp-event-go {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .pp-event-figures {
+    font-size: 16px;
+  }
+}
+
+/* ── Public routing form ──────────────────────────────────────────────── */
+.pp-form-page {
+  /* Fills the narrow frame. */
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.pp-form-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.pp-form-title {
+  font: var(--type-display-xl);
+  font-size: 36px;
+  line-height: 42px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pp-form-head p {
+  font: var(--type-lead);
+  color: var(--muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.pp-form-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-32);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.pp-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+.pp-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--border);
+}
+.pp-form-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font: var(--type-small);
+  color: var(--muted);
+  min-width: 0;
+}
+.pp-form-hint svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--icon);
+}
+.pp-form-foot .btn {
+  flex: none;
+}
+.pp-form-outcome {
+  align-items: center;
+  text-align: center;
+  gap: var(--space-12);
+  padding: var(--space-48) var(--space-32);
+}
+.pp-outcome-title {
+  font: var(--type-display-l);
+  color: var(--text);
+}
+.pp-form-outcome p {
+  font: var(--type-body);
+  color: var(--muted);
+  white-space: pre-line;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+.pp-outcome-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--surface-2);
+  color: var(--icon-strong);
+}
+.pp-form-page.is-embedded {
+  padding-top: var(--space-12);
+}
+.pp-form-page.is-embedded .pp-form-title {
+  font: var(--type-display-l);
+}
+
+@media (max-width: 560px) {
+  .pp-form-title {
+    font: var(--type-display-l);
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .pp-form-head p {
+    font: var(--type-body);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .pp-form-card {
+    padding: var(--space-20);
+  }
+  .pp-form-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .pp-form-foot .btn {
+    width: 100%;
+  }
+}
+
+/* The public shell runs edge to edge on phones; these pages keep a 16px gutter. */
+@media (max-width: 560px) {
+  .public:not(.embedded) .pp-manage,
+  .public:not(.embedded) .pp-profile,
+  .public:not(.embedded) .pp-form-page {
+    padding-left: var(--space-16);
+    padding-right: var(--space-16);
+  }
+}
+
+/* Public entry: holds the page while the booking namespace loads. */
+.pp-entry-wait {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+}

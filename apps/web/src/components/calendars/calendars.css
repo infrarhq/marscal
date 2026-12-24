@@ -1,0 +1,526 @@
+/* Connected calendars (Availability › Calendars). Tokens only, see styles.css. */
+
+.cal-panel {
+  position: relative;
+  margin-top: var(--space-24);
+}
+.cal-panel > .refetch-line {
+  position: absolute;
+  top: calc(-1 * var(--space-12));
+  left: 0;
+  right: 0;
+}
+
+/* Accounts on the left, a sticky rail with the destination and connect actions on the right. */
+.cal-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: var(--space-24);
+  align-items: start;
+}
+.cal-main {
+  min-width: 0;
+}
+.cal-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  position: sticky;
+  top: var(--space-24);
+  min-width: 0;
+}
+
+/* ── Accounts head and conflict summary ── */
+.cal-accounts-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-24);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-16);
+}
+.cal-accounts-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.cal-accounts-title h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  font: var(--type-display-m);
+}
+.cal-accounts-title p {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.cal-count {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.cal-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.cal-summary-figure {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.cal-bar {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+.cal-cell {
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+.cal-cell.on {
+  background: var(--text);
+}
+.cal-cell.paused {
+  background: var(--warning-solid);
+}
+
+/* ── Account card ── */
+.cal-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.cal-account {
+  overflow: hidden;
+  transition:
+    box-shadow var(--dur-slow) var(--ease),
+    border-color var(--dur-slow) var(--ease);
+}
+.cal-account.fresh {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+.cal-account-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 72px;
+  padding: var(--space-16) var(--space-16) var(--space-16) var(--space-20);
+}
+.cal-account-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.cal-account-id h3 {
+  font: var(--type-body-strong);
+  font-size: 15px;
+  color: var(--text);
+}
+.cal-account-id p {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.cal-meta-sync {
+  display: none;
+}
+.cal-account-trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+}
+.cal-account-sync {
+  margin-right: var(--space-8);
+}
+.cal-account-trail .badge {
+  margin-right: var(--space-8);
+}
+.cal-spin svg {
+  animation: spin 0.9s linear infinite;
+}
+
+/* Needs attention: warning family, never red. */
+.cal-attention {
+  padding: 0 var(--space-20) var(--space-16);
+}
+.cal-attention .alert {
+  padding: 14px var(--space-16);
+  align-items: flex-start;
+}
+.cal-attention-error {
+  color: var(--text);
+}
+.cal-attention .alert-body > div {
+  color: var(--text-2);
+}
+.cal-attention-note {
+  display: block;
+  margin-top: 4px;
+  font: var(--type-caption);
+  color: var(--text-2);
+}
+.cal-attention-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.cal-columns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: 8px var(--space-20);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  font: var(--type-caption);
+  /* Text on surface-2 uses --text-2 to keep AA. */
+  color: var(--text-2);
+}
+.cal-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px var(--space-20);
+  border-top: 1px solid var(--border);
+}
+.cal-row-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  flex: 1;
+  min-width: 0;
+  font: var(--type-body);
+  color: var(--text);
+}
+.cal-row-name > .truncate {
+  max-width: 100%;
+}
+.cal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--type-caption);
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* Account calendars keep their own colour as a small dot; without one, a neutral dot. */
+.cal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--neutral-solid);
+}
+/* A failing account's checked calendars are on but paused: the switch stays
+   usable, its track turns steel so it does not read as an active check. */
+.cal-account.failing .switch input:checked + .track {
+  background: var(--neutral-solid);
+}
+.cal-none {
+  padding: 14px var(--space-20);
+  border-top: 1px solid var(--border);
+  font: var(--type-small);
+  color: var(--muted);
+}
+
+/* ── Provider marks ── */
+.cal-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  font: var(--type-body-strong);
+  font-size: 17px;
+  line-height: 1;
+  background: var(--tint-steel);
+  color: var(--on-tint-steel);
+}
+.cal-mark.sm {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+}
+.cal-mark.xs {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.cal-mark-google {
+  background: var(--tint-azure);
+  color: var(--on-tint-azure);
+}
+.cal-mark-microsoft {
+  background: var(--tint-cyan);
+  color: var(--on-tint-cyan);
+}
+
+/* ── Rail ── */
+.cal-rail-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-20);
+}
+.cal-rail-card h2 {
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+.cal-rail-lead {
+  font: var(--type-small);
+  color: var(--muted);
+  margin-bottom: var(--space-8);
+}
+.cal-role .icon-tile {
+  margin-bottom: var(--space-4);
+}
+.cal-dest-select {
+  width: 100%;
+}
+.cal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.cal-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--icon);
+}
+.cal-attention .alert > svg {
+  margin-top: 2px;
+}
+.cal-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+.cal-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.cal-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.cal-tile-name {
+  font: var(--type-body-strong);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-tile-sub {
+  font: var(--type-caption);
+  color: var(--muted);
+  /* Wraps instead of truncating, so longer labels stay readable. */
+  overflow-wrap: anywhere;
+}
+.cal-tile .btn {
+  align-self: stretch;
+  /* Buttons share a baseline when a sublabel wraps. */
+  margin-top: auto;
+}
+
+/* ── Empty state ── */
+.cal-empty-providers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-8);
+}
+.cal-empty-providers .cal-mark {
+  margin-left: -2px;
+}
+.cal-empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+}
+.cal-empty-actions .cal-not-configured {
+  justify-content: center;
+  max-width: 100%;
+  text-align: left;
+}
+
+.btn.primary .cal-mark {
+  background: color-mix(in srgb, var(--on-primary) 18%, transparent);
+  color: var(--on-primary);
+}
+
+/* ── CalDAV dialog ── */
+.cal-caldav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.cal-presets {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.cal-presets legend {
+  padding: 0;
+  margin-bottom: var(--space-8);
+}
+.cal-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.cal-preset {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--type-small-strong);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.cal-preset:hover {
+  background: var(--surface-2);
+  border-color: var(--border-hover);
+}
+.cal-preset input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+/* Selection: the red budget's selected marker. */
+.cal-preset.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+}
+.cal-preset:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cal-url-locked input {
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.input-shell.cal-url-locked {
+  background: var(--surface-2);
+}
+.input-shell .link-btn {
+  font: var(--type-small-strong);
+  white-space: nowrap;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1180px) {
+  .cal-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal-rail {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 720px) {
+  .cal-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal-account-head {
+    align-items: flex-start;
+    padding: var(--space-16);
+  }
+  .cal-account-sync {
+    display: none;
+  }
+  .cal-meta-sync {
+    display: inline;
+  }
+  .cal-account-id p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cal-account.failing .cal-account-head {
+    flex-wrap: wrap;
+  }
+  .cal-account.failing .cal-account-trail {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 48px;
+  }
+  .cal-attention {
+    padding: 0 var(--space-16) var(--space-16);
+  }
+  .cal-attention .alert {
+    flex-wrap: wrap;
+  }
+  .cal-attention .alert .alert-body {
+    flex-basis: calc(100% - 30px);
+  }
+  .cal-attention .alert .alert-action {
+    width: 100%;
+    padding-left: 26px;
+  }
+  .cal-columns,
+  .cal-row,
+  .cal-none {
+    padding-left: var(--space-16);
+    padding-right: var(--space-16);
+  }
+  .cal-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cal-empty-actions {
+    align-items: stretch;
+  }
+  .cal-empty-providers {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cal-empty-actions .cal-not-configured {
+    justify-content: flex-start;
+  }
+}

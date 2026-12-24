@@ -1,0 +1,348 @@
+/* Organisation pages: Company profile, Members (invitations, bookable
+   members) and Billing. They render under the Organisation head and tabs.
+   Tokens only; see docs/design-system.md. */
+
+/* ── Settings form sections (Company profile) ───────────────────────────── */
+.org-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 1040px;
+  padding-bottom: 96px; /* room for the save capsule */
+}
+.org-section {
+  display: grid;
+  grid-template-columns: minmax(160px, 232px) minmax(0, 1fr);
+  gap: var(--space-24) var(--space-32);
+  padding: var(--space-32) 0;
+  border-top: 1px solid var(--border);
+}
+.org-section:first-child {
+  padding-top: var(--space-8);
+  border-top: 0;
+}
+.org-side h2 {
+  font: var(--type-body-strong);
+  font-size: 15px;
+  color: var(--text);
+}
+.org-side p {
+  margin-top: 4px;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.org-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-width: 0;
+}
+.org-grid {
+  gap: var(--space-20) var(--space-16);
+  align-items: start;
+}
+.org-main > .hint {
+  margin-top: calc(var(--space-8) * -1);
+}
+.org-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-20) var(--space-16);
+}
+.org-skeleton-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Live preview of the booking link under the address prefix. */
+.org-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 52px;
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--icon);
+}
+.org-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.org-link-label {
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.org-link .mono {
+  font: var(--type-mono);
+  color: var(--text);
+}
+.org-link .mono.invalid {
+  color: var(--danger);
+}
+.org-link > .status {
+  flex: none;
+}
+
+/* Sign in status row. */
+.org-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.org-status-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.org-status-trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  flex: none;
+}
+
+/* ── Members ────────────────────────────────────────────────────────────── */
+.org-subnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-16);
+  flex-wrap: wrap;
+}
+.org-subnav-views {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.org-subnav-lead {
+  margin: var(--space-12) 0 var(--space-24);
+  font: var(--type-small);
+}
+
+/* Invitations */
+.org-invites-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  position: relative;
+}
+.org-invites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.org-invite-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 112px minmax(208px, auto);
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+  min-height: 64px;
+  padding: var(--space-12) var(--space-20);
+}
+.org-invite-row + .org-invite-row {
+  border-top: 1px solid var(--border);
+}
+.org-invite-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.org-invite-email {
+  font: var(--type-body-strong);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.org-invite-meta {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.org-invite-row.past .org-invite-email {
+  color: var(--text-2);
+  font-weight: 400;
+}
+.org-invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.org-invite-actions:empty {
+  display: none;
+}
+.org-invite-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.org-invite-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--icon);
+}
+
+/* ── Billing ────────────────────────────────────────────────────────────── */
+.org-billing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+.org-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, auto);
+  gap: var(--space-32) var(--space-48);
+  align-items: start;
+  padding: var(--space-24);
+}
+.org-plan-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.org-plan-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+.org-plan-title h2 {
+  font: var(--type-display-l);
+  color: var(--text);
+}
+.org-plan-main > p {
+  max-width: 560px;
+}
+.org-plan-main .kv {
+  margin-top: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--border);
+}
+.org-plan-fact {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+}
+.org-plan-fact a {
+  color: var(--link);
+}
+@media (hover: hover) {
+  .org-plan-fact a:hover {
+    color: var(--link-hover);
+  }
+}
+.org-plan-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-12);
+  text-align: right;
+}
+.org-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-top: var(--space-8);
+}
+.org-price-label {
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.org-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+.org-price-value {
+  font: var(--type-figure-l);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.org-price-unit {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.org-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+.org-billing-grid {
+  gap: var(--space-20);
+  align-items: start;
+}
+.org-payments {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+}
+.org-payments p {
+  margin-top: 6px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .org-plan {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+    padding: var(--space-20);
+  }
+  .org-plan-price,
+  .org-price {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .org-plan-actions {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 720px) {
+  .org-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+    padding: var(--space-24) 0;
+  }
+  .org-grid,
+  .org-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .org-status-row {
+    flex-wrap: wrap;
+  }
+  .org-status-trail {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 44px;
+  }
+  .org-invite-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: var(--space-12) var(--space-16);
+  }
+  .org-invite-actions {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 560px) {
+  .org-subnav > .btn {
+    width: 100%;
+  }
+}

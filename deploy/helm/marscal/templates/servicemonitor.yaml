@@ -1,0 +1,19 @@
+{{- if .Values.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "marscal.fullname" . }}
+  labels: {{- include "marscal.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "marscal.selector" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.serviceMonitor.interval }}
+      {{- if or .Values.existingSecret .Values.secrets.MARSCAL_METRICS_TOKEN }}
+      bearerTokenSecret:
+        name: {{ include "marscal.secretName" . }}
+        key: MARSCAL_METRICS_TOKEN
+      {{- end }}
+{{- end }}

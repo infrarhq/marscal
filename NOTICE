@@ -1,0 +1,19 @@
+Marscal
+Copyright 2026 QODE S.R.L.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The Apache License does not grant permission to use the trade names, trademarks
+or logos of the licensor. The Marscal and Infrar names, and the artwork in
+apps/web/public/brand and apps/web/public/favicon.svg, identify the original
+product. You may keep them in an unmodified installation. Replace them if you
+distribute a modified version under your own name.
+
+apps/web/src/vendor/infrar-feedback and apps/landing/src/vendor/infrar-feedback
+contain builds of the Infrar feedback widget, Copyright 2026 QODE S.R.L.,
+distributed with Marscal under the same license.
+
+apps/web/src/fonts contains Host Grotesk, Copyright 2023 The Host Grotesk
+Project Authors, and Space Grotesk, Copyright 2020 The Space Grotesk Project
+Authors, under the SIL Open Font License 1.1. The license texts are next to the
+fonts.

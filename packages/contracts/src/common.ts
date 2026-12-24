@@ -1,0 +1,29 @@
+import { type Static, T, type TSchema } from "./typebox.js";
+
+export const Nullable = <S extends TSchema>(s: S) => T.Union([s, T.Null()]);
+
+export const Slug = T.String({ pattern: "^[a-z0-9][a-z0-9-]{0,62}$" });
+export const Username = T.String({ pattern: "^[a-z0-9][a-z0-9-]{1,38}$" });
+export const IsoDateTime = T.String({ format: "date-time" });
+export const IsoDate = T.String({ format: "date" });
+export const Uuid = T.String({ format: "uuid" });
+
+export const ErrorBody = T.Object({ error: T.String(), message: T.String() });
+
+export const UserSummary = T.Object({
+  id: Uuid,
+  name: T.String(),
+  username: T.String(),
+  email: T.String(),
+});
+export type UserSummary = Static<typeof UserSummary>;
+
+export const TeamRole = T.Union([T.Literal("owner"), T.Literal("admin"), T.Literal("member")]);
+export type TeamRole = Static<typeof TeamRole>;
+
+/** An address a guest's browser opens: never `javascript:` or another scheme. */
+export const WebUrl = T.String({
+  format: "uri",
+  pattern: "^[Hh][Tt][Tt][Pp][Ss]?://",
+  maxLength: 2048,
+});

@@ -1,0 +1,10 @@
+marscal is deploying to {{ .Values.publicUrl }}.
+
+Register this redirect URI in your OIDC provider:
+  {{ .Values.publicUrl }}/api/auth/callback
+{{- if .Values.secrets.MARSCAL_SCIM_TOKEN }}
+
+SCIM base URL for provisioning: {{ .Values.publicUrl }}/scim/v2
+{{- end }}
+
+Database migrations run automatically when the pods start.

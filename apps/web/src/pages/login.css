@@ -1,0 +1,667 @@
+/*
+ * Sign in page (/login): a split layout with the dark brand panel on the left
+ * and the form on the right. Below 900px the panel collapses to a compact
+ * header band above the form. Tokens only; see docs/design-system.md.
+ */
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 552px) minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: var(--space-8);
+  /* Sign in is a guest facing page: fields match the 44px buttons. */
+  --control-field: var(--control-lg);
+  --control-button: var(--control-lg);
+  /* White paper in light; in dark the canvas, so the panel sits one step up. */
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Same selectors as the dark roles in styles.css; keep the two rules identical. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .login {
+    background: var(--bg);
+  }
+}
+
+:root[data-theme="dark"] .login {
+  background: var(--bg);
+}
+
+/* ── Brand panel ─────────────────────────────────────────────────────────── */
+
+.login-panel {
+  /*
+   * Sign in is one of the three brand moments, so the panel stays dark in
+   * both themes. These are the only primitives on the page, scoped here.
+   */
+  --lp-bg: var(--neutral-975);
+  --lp-text: var(--neutral-50);
+  --lp-soft: color-mix(in srgb, var(--lp-text) 72%, transparent);
+  --lp-muted: color-mix(in srgb, var(--lp-text) 64%, transparent);
+  --lp-line: color-mix(in srgb, var(--lp-text) 12%, transparent);
+  position: sticky;
+  top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 2 * var(--space-8));
+  min-height: 560px;
+  padding: var(--space-48) var(--space-48) var(--space-40);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-lg);
+  background: var(--lp-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lp-text) 6%, transparent);
+  color: var(--lp-text);
+}
+.login-panel-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 26px;
+}
+.login-panel .wordmark {
+  color: var(--lp-text);
+}
+/* The large symbol below carries the mark; the top keeps the wordmark alone. */
+.login-panel-top .wordmark-symbol {
+  display: none;
+}
+.login-host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 60%;
+  padding: 4px var(--space-12);
+  border: 1px solid var(--lp-line);
+  border-radius: var(--radius-full);
+  font: var(--type-mono);
+  color: var(--lp-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.login-host-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success-solid);
+}
+
+.login-hero {
+  --orbit: min(420px, 96cqmin);
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+  container-type: size;
+}
+.login-hero > * {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.login-glow {
+  z-index: -1;
+  width: calc(var(--orbit) * 1.48);
+  height: calc(var(--orbit) * 1.48);
+  border-radius: 50%;
+  background: var(--glow-infrared);
+}
+.login-orbit {
+  border: 1px solid var(--lp-line);
+  border-radius: 50%;
+}
+.login-orbit.outer {
+  width: var(--orbit);
+  height: var(--orbit);
+  border-color: color-mix(in srgb, var(--lp-text) 8%, transparent);
+}
+.login-orbit.inner {
+  width: calc(var(--orbit) * 0.705);
+  height: calc(var(--orbit) * 0.705);
+}
+.login-symbol {
+  width: calc(var(--orbit) * 0.476);
+  height: auto;
+}
+/* A small moon on the inner orbit. */
+.login-moon {
+  width: 7px;
+  height: 7px;
+  margin-left: calc(var(--orbit) * 0.287);
+  margin-top: calc(var(--orbit) * -0.205);
+  border-radius: 50%;
+  background: var(--lp-muted);
+}
+
+.login-panel-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.login-panel-copy p {
+  margin: 0;
+}
+.login-panel-title {
+  font: var(--type-display-xl);
+  letter-spacing: -0.01em;
+  color: var(--lp-text);
+  text-wrap: balance;
+}
+.login-panel-lead {
+  max-width: 34ch;
+  font: var(--type-lead);
+  color: var(--lp-muted);
+}
+.login-panel-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+  margin-top: var(--space-40);
+  padding-top: var(--space-20);
+  border-top: 1px solid var(--lp-line);
+  font: var(--type-caption);
+  color: var(--lp-muted);
+}
+.login-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--type-caption-strong);
+}
+.login-panel .login-source {
+  color: var(--lp-soft);
+}
+.login-panel .login-source:hover {
+  color: var(--lp-text);
+}
+
+/* ── Form side ───────────────────────────────────────────────────────────── */
+
+.login-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-40) var(--space-24) var(--space-24);
+}
+.login-form {
+  width: min(100%, 400px);
+  margin-block: auto;
+  padding-block: var(--space-32);
+  animation: login-in var(--dur-slow) var(--ease) both;
+}
+@keyframes login-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.login-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.login-head p {
+  margin: 0;
+}
+.login-head h1 {
+  overflow-wrap: anywhere;
+}
+.login-lead {
+  font: var(--type-body);
+  color: var(--text-2);
+}
+.login-head .login-lead + .login-lead {
+  margin-top: -4px;
+}
+.login-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+
+.login-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  margin-top: var(--space-32);
+}
+.login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+.login-actions a.btn {
+  text-decoration: none;
+}
+.login-alert {
+  animation: login-in var(--dur-base) var(--ease) both;
+}
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.login-email {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.login-note {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+
+/* The address the code went to, with Change inside the chip. */
+.login-sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-8);
+}
+.login-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  font: var(--type-small-strong);
+}
+.login-chip-email {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.login-chip .link-btn {
+  flex: none;
+  font: inherit;
+}
+
+/* Six code cells over one real input. */
+.login-otp {
+  position: relative;
+}
+.login-otp-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 16px repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.login-cell {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: var(--type-figure-l);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.login-otp:hover .login-cell {
+  border-color: var(--border-hover);
+}
+.login-otp:focus-within .login-cell.active {
+  border-color: var(--focus);
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 4px var(--focus-soft);
+}
+.login-otp.invalid .login-cell {
+  border-color: var(--danger);
+}
+.login-otp.busy .login-cell {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.login-otp-sep {
+  align-self: center;
+  justify-self: center;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.login-otp-cells.shake {
+  animation: login-shake 320ms var(--ease) 1;
+}
+@keyframes login-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+/* The kit's code field stays the real control: transparent, covering the cells. */
+.login-otp input.otp-input,
+.login-otp input.otp-input:hover,
+.login-otp input.otp-input:focus {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  letter-spacing: 0;
+  color: transparent;
+  caret-color: transparent;
+  cursor: text;
+}
+.login-otp input.otp-input::placeholder {
+  color: transparent;
+}
+.login-otp input.otp-input::selection {
+  background: transparent;
+}
+
+.login-help-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-12);
+  margin-top: -4px;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.login-resend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--type-caption-strong);
+  color: var(--link);
+  cursor: pointer;
+}
+.login-resend:hover:not(:disabled) {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+.login-resend:disabled {
+  font: var(--type-caption);
+  color: var(--muted);
+  cursor: default;
+}
+.login-count {
+  display: inline-block;
+  min-width: 3.5ch;
+  font: var(--type-caption-strong);
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+/* Second factor picker. */
+.login-methods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.login-method {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.login-method.recommended,
+.login-method.open {
+  border-color: var(--border-strong);
+}
+.login-method-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-16);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+/* Touch screens keep :hover after a tap, which would tint only half an open row. */
+@media (hover: hover) {
+  .login-method-head:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  }
+}
+.login-method-head:focus-visible {
+  outline-offset: -2px;
+}
+.login-method-head:disabled {
+  cursor: default;
+}
+.login-method-head > svg {
+  flex: none;
+  color: var(--icon);
+}
+.login-method-chevron {
+  transition: rotate var(--dur-fast) var(--ease);
+}
+.login-method.open .login-method-chevron {
+  rotate: 90deg;
+}
+.login-method-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--icon-strong);
+}
+.login-method-icon.ink {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.login-method-icon.ink .spinner {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+}
+.login-method-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.login-method-head:disabled:not([aria-busy]) .login-method-text {
+  opacity: 0.7;
+}
+.login-method-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-8);
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+.login-method-meta {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.login-method-panel {
+  padding: 4px var(--space-16) var(--space-16);
+}
+.login-method-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.login-back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: var(--type-small-strong);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.login-back:hover:not(:disabled) {
+  color: var(--text);
+  text-decoration: underline;
+}
+.login-back:disabled {
+  color: var(--disabled-text);
+  cursor: default;
+}
+
+.login-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  text-align: center;
+}
+.login-footer p {
+  margin: 0;
+}
+.login-trouble {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 400px;
+  font: var(--type-caption);
+  color: var(--muted);
+  text-align: left;
+}
+.login-trouble svg {
+  flex: none;
+  margin-top: 1px;
+}
+/* On wide screens the byline lives in the brand panel. */
+.login-legal {
+  display: none;
+}
+
+/* ── Narrower screens ────────────────────────────────────────────────────── */
+
+@media (max-width: 1200px) {
+  .login {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  }
+  .login-panel {
+    padding: 36px var(--space-32) var(--space-32);
+  }
+}
+
+/* Phones and small tablets: the panel becomes a compact header band. */
+@media (max-width: 900px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .login-panel {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 128px;
+    padding: var(--space-20);
+    justify-content: space-between;
+    gap: var(--space-24);
+  }
+  .login-host {
+    display: none;
+  }
+  .login-hero {
+    --orbit: 200px;
+    position: absolute;
+    top: 50%;
+    right: -36px;
+    width: 220px;
+    height: 220px;
+    min-height: 0;
+    translate: 0 -50%;
+    container-type: normal;
+  }
+  .login-panel-copy {
+    max-width: calc(100% - 150px);
+  }
+  .login-panel-title {
+    font: var(--type-display-m);
+  }
+  .login-panel-lead,
+  .login-panel-foot {
+    display: none;
+  }
+  .login-main {
+    padding: var(--space-8) var(--space-8) var(--space-24);
+  }
+  .login-form {
+    margin-block: 0 auto;
+    padding-block: var(--space-32) var(--space-40);
+  }
+  .login-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px var(--space-12);
+    font: var(--type-caption);
+    color: var(--muted);
+  }
+}
+
+@media (max-width: 420px) {
+  .login-otp-cells {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 8px repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .login-cell {
+    height: 56px;
+  }
+}

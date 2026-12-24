@@ -1,0 +1,21 @@
+/* Small helpers shared by the events and availability areas. The popover,
+   menu, combobox and save bar styles moved to styles.css. */
+
+.mc-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.mc-user-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mc-user-option .meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

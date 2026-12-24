@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  # Publishes the image of a release that has none, such as one made while the repository was private.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, such as v0.1.0
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: Check that the tag matches the versions and the changelog
+        run: |
+          set -eu
+          version=${TAG#v}
+          for file in package.json apps/*/package.json packages/*/package.json; do
+            test "$(jq -r .version "$file")" = "$version" || { echo "$file is not $version" >&2; exit 1; }
+          done
+          grep -qx "version: $version" deploy/helm/marscal/Chart.yaml
+          grep -qx "appVersion: \"$version\"" deploy/helm/marscal/Chart.yaml
+          grep -q "^## \[$version\]" CHANGELOG.md
+          awk -v v="## [$version]" 'index($0, v) == 1 {on=1; next} /^## \[/ {on=0} /^\[/ {on=0} on' CHANGELOG.md > notes.md
+      # A private repository has a small package quota, so images start when it is public.
+      - if: ${{ !github.event.repository.private }}
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - if: ${{ !github.event.repository.private }}
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - if: ${{ !github.event.repository.private }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - if: ${{ !github.event.repository.private }}
+        name: Publish the image
+        run: |
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            -t "ghcr.io/$GITHUB_REPOSITORY:${TAG#v}" .
+      - if: ${{ github.event_name == 'push' }}
+        name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md

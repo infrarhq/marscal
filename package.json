@@ -1,0 +1,31 @@
+{
+  "name": "@marscal/source",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.0.9",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev:infra": "docker compose up -d --wait",
+    "dev:api": "pnpm --filter @marscal/api dev",
+    "dev:web": "pnpm --filter @marscal/web dev",
+    "db:migrate": "pnpm --filter @marscal/api migrate",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "biome check .",
+    "docs:check": "node scripts/check-docs.mjs",
+    "format": "biome format --write .",
+    "dev:landing": "pnpm --filter @marscal/landing dev"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

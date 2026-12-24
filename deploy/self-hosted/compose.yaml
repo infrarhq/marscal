@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: marscal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run sh setup.sh}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run sh setup.sh}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "marscal"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  marscal:
+    image: ${MARSCAL_IMAGE:?Set MARSCAL_IMAGE to the image you built}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${MARSCAL_PORT:-3000}:3000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./check.mjs:/app/check.mjs:ro
+    command: ["node", "--import", "./check.mjs", "dist/main.js"]
+    environment:
+      MARSCAL_DEPLOYMENT: self_hosted
+      MARSCAL_PUBLIC_URL: ${MARSCAL_PUBLIC_URL:?Set your HTTPS origin}
+      DATABASE_URL: postgresql://marscal:${APP_DB_PASSWORD:?Run sh setup.sh}@postgres:5432/marscal
+      MARSCAL_COOKIE_SECRET: ${MARSCAL_COOKIE_SECRET:?Run sh setup.sh}
+      MARSCAL_ENCRYPTION_KEY: ${MARSCAL_ENCRYPTION_KEY:?Run sh setup.sh}
+      MARSCAL_METRICS_TOKEN: ${MARSCAL_METRICS_TOKEN:?Run sh setup.sh}
+      MARSCAL_EMBED_ORIGINS: ${MARSCAL_EMBED_ORIGINS:-}
+      MARSCAL_EMAIL_LOGIN: ${MARSCAL_EMAIL_LOGIN:-false}
+      MARSCAL_EMAIL_LOGIN_DOMAINS: ${MARSCAL_EMAIL_LOGIN_DOMAINS:-}
+      MARSCAL_ADMIN_EMAILS: ${MARSCAL_ADMIN_EMAILS:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_ADMIN_GROUPS: ${OIDC_ADMIN_GROUPS:-}
+      OIDC_TRUST_EMAIL: ${OIDC_TRUST_EMAIL:-false}
+      MARSCAL_TRUSTED_PROXIES: ${MARSCAL_TRUSTED_PROXIES:-1}
+      MARSCAL_CALDAV_ALLOW_PRIVATE: ${MARSCAL_CALDAV_ALLOW_PRIVATE:-true}
+      OIDC_SCOPES: ${OIDC_SCOPES:-openid email profile}
+      OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-groups}
+      SMTP_HOST: ${SMTP_HOST:?Configure SMTP for booking notifications}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_FROM: ${SMTP_FROM:?Set a verified sender}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+volumes:
+  pgdata:

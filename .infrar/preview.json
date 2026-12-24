@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "entrypoints": {
+    "development": {
+      "requirements": { "capabilities": ["docker"] },
+      "inputs": { "MARSCAL_PUBLIC_URL": { "from": "preview.origin" } },
+      "installation": {
+        "command": "pnpm install --frozen-lockfile",
+        "inputs": [
+          "package.json",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml",
+          "apps/api/package.json",
+          "apps/web/package.json",
+          "apps/landing/package.json",
+          "packages/core/package.json",
+          "packages/contracts/package.json"
+        ],
+        "outputs": [
+          "node_modules",
+          "apps/api/node_modules",
+          "apps/web/node_modules",
+          "packages/core/node_modules",
+          "packages/contracts/node_modules"
+        ]
+      },
+      "prepare": {
+        "command": "pnpm --filter @marscal/web build && pnpm --filter @marscal/api build"
+      },
+      "start": { "command": "sh scripts/preview-start.sh", "mode": "service" },
+      "check": {
+        "command": "curl -fsS http://127.0.0.1:3000/healthz && curl -fsS http://127.0.0.1:3000/login | grep -q '<html'",
+        "attempts": 60,
+        "intervalMs": 2000
+      },
+      "outputs": [
+        { "id": "marscal", "name": "Marscal", "kind": "web", "port": 3000 },
+        { "id": "mailpit", "name": "Mailpit", "kind": "web", "port": 8025 }
+      ]
+    }
+  }
+}
