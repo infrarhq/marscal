@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-23",
-  "updated": "Last updated 23 December 2026",
+  "version": "2026-12-24",
+  "updated": "Last updated 24 December 2026",
   "documents": [
     {
       "slug": "legal",
@@ -193,6 +193,11 @@
                 "Contract or legitimate interests in business administration; legal obligations for required records"
               ],
               [
+                "Website statistics: page opened, referring website or campaign name, browser name and a shortened IP address",
+                "Count visits in daily totals, to understand how people find the website",
+                "Legitimate interests in measuring and improving the website, without cookies or profiles"
+              ],
+              [
                 "Request metadata and security records: IP address, time, request details, authentication events and errors",
                 "Operate the service, investigate faults, prevent abuse and protect accounts",
                 "Legitimate interests in reliable and secure operation; legal obligations where applicable"
@@ -243,6 +248,7 @@
             "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. Account closure, data return and erasure can be requested through [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
             "Session cookies normally expire after 14 days, with a configurable service lifetime. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records.",
             "Routine database backups are rotated after 14 days locally and expire after 90 days in off-site storage. Release recovery copies are kept for rollback and reviewed when no longer needed for recovery. Deletion requests include recovery copies; copies awaiting expiry are restricted from ordinary use, and any restoration must reapply the deletion instruction.",
+            "Website statistics are kept as daily totals that identify nobody. A scrambled identifier made from the shortened IP address and the browser name stays in memory for up to a day, to count a visitor once, and is never stored.",
             "Technical logs use size-based rotation, so their lifetime depends on traffic. We retain incident evidence, legal correspondence and accounting records only for the investigation, applicable statutory period or establishment, exercise or defence of legal claims. We can explain the retention applying to a specific request."
           ]
         },
@@ -283,7 +289,7 @@
           "title": "Website and application",
           "paragraphs": [
             "QODE S.R.L. operates the website and managed service described in our [legal information](/legal/). The marketing website at marscal.io does not set application cookies or use local storage. The application uses first-party technical cookies for requested sign-in and calendar connection functions, and browser storage for interface preferences.",
-            "We currently use no advertising cookies, analytics trackers, tracking pixels or cross-site profiling. The marketing website loads its scripts, artwork and any available fonts from its own host. No payment provider script is currently loaded."
+            "We currently use no advertising cookies, analytics trackers, tracking pixels or cross-site profiling. Our own server counts website visits in daily totals, without cookies, scripts or anything stored on your device, as described in the [privacy notice](/privacy/). The marketing website loads its scripts, artwork and any available fonts from its own host. No payment provider script is currently loaded."
           ]
         },
         {

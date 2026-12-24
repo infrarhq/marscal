@@ -6,6 +6,13 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-24
+
+### Changed
+
+- The privacy notice and cookie policy of marscal.io describe how website visits are counted: daily
+  totals, without cookies or scripts.
+
 ## [0.1.3] - 2026-12-24
 
 ### Changed
@@ -47,6 +54,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.1.4]: https://github.com/infrarhq/marscal/releases/tag/v0.1.4
 [0.1.3]: https://github.com/infrarhq/marscal/releases/tag/v0.1.3
 [0.1.2]: https://github.com/infrarhq/marscal/releases/tag/v0.1.2
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
