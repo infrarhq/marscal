@@ -506,7 +506,6 @@ tbody + tbody .adm-group-head th {
   width: 1%;
   font: var(--type-mono);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: detail rows follow the base row rules on purpose */
 .adm-table tr.adm-audit-detail td {
   padding: 0 var(--space-20) var(--space-16);
   background: var(--surface-2);

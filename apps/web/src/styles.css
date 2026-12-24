@@ -1154,7 +1154,6 @@ label.check input {
   color: var(--muted);
   font: var(--type-small);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .input-shell input {
   flex: 1;
   height: 100%;
@@ -1212,7 +1211,6 @@ input.otp-input::placeholder {
   width: 32px;
   height: 18px;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: the hidden switch input intentionally overrides the generic input styles */
 .switch input {
   position: absolute;
   inset: 0;
@@ -1900,7 +1898,6 @@ table.table {
 .stat-strip > .stat + .stat {
   border-left: 1px solid var(--border);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .stat {
   display: flex;
   flex-direction: column;
@@ -1977,7 +1974,6 @@ pre.code {
   border: 1px solid transparent;
   color: var(--text);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .alert > svg {
   flex: none;
   margin-top: 1px;
@@ -2094,7 +2090,6 @@ pre.code {
     background-position: -200% 0;
   }
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .spinner {
   display: inline-block;
   flex: none;
@@ -2176,7 +2171,6 @@ body:has(.save-capsule) .toasts {
   pointer-events: auto;
   animation: rise var(--dur-base) var(--ease);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .toast > svg {
   flex: none;
 }
@@ -2388,7 +2382,6 @@ body:has(.app) .save-capsule {
   align-items: flex-start;
   gap: 10px;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .consequences svg {
   flex: none;
   margin-top: 1px;
@@ -2718,7 +2711,6 @@ body:has(.app) .save-capsule {
   flex-direction: column;
   gap: 1px;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .mc-menu button,
 .mc-menu a {
   display: flex;
@@ -2753,12 +2745,10 @@ body:has(.app) .save-capsule {
   text-decoration: none;
   outline: none;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .mc-menu button svg {
   color: var(--icon);
   flex: none;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .mc-menu a svg {
   color: var(--icon);
   flex: none;
@@ -2845,7 +2835,6 @@ body:has(.app) .save-capsule {
   color: var(--disabled-text);
   cursor: not-allowed;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .mc-combo-trigger svg {
   color: var(--icon);
   flex: none;
@@ -2871,7 +2860,6 @@ body:has(.app) .save-capsule {
 .mc-combo-opt[aria-selected="true"] {
   font-weight: 500;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .mc-combo-opt svg {
   color: var(--accent);
   flex: none;
@@ -2909,12 +2897,10 @@ body:has(.app) .save-capsule {
   padding: 0 16px 0 20px;
   border-bottom: 1px solid var(--border);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .cmd-search > svg {
   flex: none;
   color: var(--icon-strong);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: the command input is borderless inside its own row */
 .cmd-search input {
   flex: 1;
   height: 100%;
@@ -2958,7 +2944,6 @@ body:has(.app) .save-capsule {
   color: var(--text);
   cursor: pointer;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .cmd-item > svg {
   flex: none;
   color: var(--icon);
@@ -2975,7 +2960,6 @@ body:has(.app) .save-capsule {
   color: var(--text);
   font-weight: 600;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .cmd-item .meta {
   flex: none;
   font: var(--type-small);
@@ -3088,7 +3072,6 @@ body:has(.app) .save-capsule {
   flex: none;
   height: 14px;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .sidebar .spacer {
   flex: 1;
   min-height: 16px;
@@ -3125,12 +3108,10 @@ body:has(.app) .save-capsule {
   cursor: not-allowed;
   opacity: 0.6;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .search-trigger svg {
   flex: none;
   color: var(--icon);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .search-trigger .label {
   flex: 1;
   min-width: 0;
@@ -3159,12 +3140,10 @@ body:has(.app) .save-capsule {
     background var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .nav-item svg {
   flex: none;
   color: var(--icon);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .nav-item .label {
   flex: 1;
   min-width: 0;
@@ -3192,7 +3171,6 @@ body:has(.app) .save-capsule {
   color: var(--text);
   font-weight: 500;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .nav-item.active svg {
   color: var(--accent);
 }
@@ -3204,7 +3182,6 @@ body:has(.app) .save-capsule {
   background: transparent;
   color: var(--disabled-text);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .nav-item.locked svg {
   color: var(--disabled-text);
 }
@@ -3298,7 +3275,6 @@ body:has(.app) .save-capsule {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .account-btn > svg {
   flex: none;
   color: var(--icon);
@@ -3368,7 +3344,6 @@ body:has(.app) .save-capsule {
   gap: 6px;
   min-width: 0;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: selectors target different components; order is intentional */
 .crumbs li > svg {
   flex: none;
   color: var(--icon);

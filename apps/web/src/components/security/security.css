@@ -581,7 +581,6 @@
   padding: 0;
   list-style: none;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: different components; order is intentional */
 .rc-codes li {
   display: flex;
   align-items: baseline;
@@ -612,7 +611,6 @@
   font: var(--type-small);
   color: var(--text-2);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: different components; order is intentional */
 .rc-note svg {
   flex: none;
   margin-top: 2px;
