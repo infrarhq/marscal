@@ -1,6 +1,6 @@
 {
   "name": "@marscal/web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/browser": "14.2.0",
     "luxon": "^3.7.2",
     "qrcode": "1.5.4",
     "react": "^19.3.1",

@@ -11,6 +11,23 @@ contain breaking changes.
   from the published image.
 - Pages answer `HEAD` requests like `GET`, so uptime monitors no longer see a 404.
 
+## [0.1.1] - 2026-12-24
+
+### Added
+
+- Self-hosted installations can set `MARSCAL_VIDEO_URL_TEMPLATE` in `.env` to use their own video service.
+
+### Changed
+
+- The self-hosting guide starts from the published image. Building from source stays possible.
+- The feedback button appears only when the server has a key to forward reports.
+- Dependencies are up to date, including React Router 8 and @fastify/static 11.
+
+### Fixed
+
+- Pages answer `HEAD` requests, so uptime monitors and link checkers work.
+- An empty `MARSCAL_VIDEO_URL_TEMPLATE` no longer stops the server from starting.
+
 ## [0.1.0] - 2026-12-24
 
 First open source release.
@@ -22,4 +39,5 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
 [0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0
