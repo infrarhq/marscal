@@ -2,6 +2,7 @@ import type { CalendarConnection, CalendarProvider } from "@marscal/contracts";
 import { DateTime } from "luxon";
 import { api } from "../../api";
 import { useT } from "../../i18n";
+import { useMe } from "../../session";
 import { Icon } from "../icons";
 import {
   Alert,
@@ -44,6 +45,14 @@ export function useSyncedLabel(iso: string | null): string | null {
   return iso ? DateTime.fromISO(iso).toRelative() : null;
 }
 
+/** Why a provider cannot be connected, for the person who reads it. */
+export function useUnavailable(): (providers: string) => string {
+  const t = useT();
+  const me = useMe();
+  const reader = me.deployment === "cloud" ? "cloud" : me.isAdmin ? "admin" : "member";
+  return (providers) => t(`calendars.unavailable.${reader}`, { providers });
+}
+
 export function ConnectionCard({
   connection: c,
   destinationId,
@@ -73,6 +82,7 @@ export function ConnectionCard({
   onReconnectCaldav: () => void;
 }) {
   const t = useT();
+  const unavailable = useUnavailable();
   const synced = useSyncedLabel(c.lastSyncedAt);
   const failing = c.status === "error";
   const name = providerName(c.provider);
@@ -91,13 +101,7 @@ export function ConnectionCard({
         {t("calendars.reconnect")}
       </a>
     ) : (
-      <Button
-        size="sm"
-        variant="primary"
-        icon="refresh"
-        disabled
-        title={t("calendars.reconnectUnavailable", { provider: name })}
-      >
+      <Button size="sm" variant="primary" icon="refresh" disabled title={unavailable(name)}>
         {t("calendars.reconnect")}
       </Button>
     );
@@ -192,7 +196,7 @@ export function ConnectionCard({
             <span className="cal-attention-note">
               {c.provider === "caldav" || oauthAvailable
                 ? t("calendars.reconnectNote")
-                : t("calendars.reconnectUnavailable", { provider: name })}
+                : unavailable(name)}
             </span>
           </Alert>
         </div>

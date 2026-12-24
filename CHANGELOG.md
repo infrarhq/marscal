@@ -12,6 +12,13 @@ contain breaking changes.
   the Model Context Protocol, at `/mcp`. People choose what an app may do and disconnect it in
   Settings. Administrators can turn connected apps off for the organisation.
 
+### Fixed
+
+- Calendars: when Google or Microsoft is not available, the page says why and what to do instead of
+  naming an administrator setting that does not exist.
+- Calendars: connecting Google or Microsoft always asks which account to use, so a second account can
+  be added.
+
 ## [0.1.4] - 2026-12-24
 
 ### Changed

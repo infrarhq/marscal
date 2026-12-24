@@ -12,6 +12,20 @@
 - `https://<marscal>/api/calendars/google/callback`
 - `https://<marscal>/api/calendars/microsoft/callback`
 
+There is no switch for this in the administration pages: restart Marscal after setting the variables.
+For Microsoft:
+
+1. In the Microsoft Entra admin center open **App registrations** and select **New registration**.
+   To accept company and personal accounts choose **Any Entra ID Tenant + Personal Microsoft
+   accounts** and keep `MICROSOFT_TENANT` at `common`.
+2. Add the redirect address above for the platform **Web**.
+3. Create a client secret under **Certificates & secrets**. It lasts at most 24 months: replace it
+   before it expires, or every Microsoft calendar stops.
+
+Marscal asks for the delegated permissions `offline_access`, `openid`, `email`, `User.Read` and
+`Calendars.ReadWrite`. Many companies let only their Microsoft administrator approve calendar
+access. People there see a request for approval until that administrator accepts it.
+
 Busy time in any connected calendar blocks slots. Bookings are written to the destination
 calendar and removed when cancelled. Failed writes are retried, and a new destination takes
 over the upcoming bookings.

@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { google, microsoft } from "./calendars/oauth-clients.js";
 import type { CalendarClient, CalendarEvent } from "./calendars/types.js";
 import {
   client,
@@ -33,6 +34,15 @@ class FakeCalendar implements CalendarClient {
     FakeCalendar.events.delete(id);
   }
 }
+
+it("asks which account to connect, so a second one can be added", () => {
+  const app = { clientId: "id", clientSecret: "secret", tenant: "common" };
+  const prompt = (url: string) => new URL(url).searchParams.get("prompt")?.split(" ");
+  const back = "https://marscal.test/callback";
+  expect(prompt(microsoft.authorizeUrl(app, back, "s"))).toContain("select_account");
+  // Google returns a refresh token for a known account only after a new consent.
+  expect(prompt(google.authorizeUrl(app, back, "s"))).toEqual(["consent", "select_account"]);
+});
 
 describe.skipIf(!dbUp)("marscal features", () => {
   let h: Harness;

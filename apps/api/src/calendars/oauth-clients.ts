@@ -107,7 +107,8 @@ export const google = {
       response_type: "code",
       scope: GOOGLE_SCOPES.join(" "),
       access_type: "offline",
-      prompt: "consent",
+      // Consent returns a refresh token. The choice lets people add a second account.
+      prompt: "consent select_account",
       state,
     }).toString();
     return u.href;
@@ -259,6 +260,8 @@ export const microsoft = {
       redirect_uri: redirectUri,
       response_type: "code",
       scope: MS_SCOPES.join(" "),
+      // Without it a person with one open session could never add a second account.
+      prompt: "select_account",
       state,
     }).toString();
     return u.href;

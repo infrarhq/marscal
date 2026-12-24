@@ -7,6 +7,7 @@ import {
   ConnectionCard,
   ProviderMark,
   providerName,
+  useUnavailable,
 } from "../../components/calendars/ConnectionCard";
 import "../../components/calendars/calendars.css";
 import { Icon } from "../../components/icons";
@@ -24,10 +25,12 @@ import {
   useToast,
 } from "../../components/ui";
 import { plural, useT } from "../../i18n";
-import { useSession } from "../../session";
+import { useMe, useSession } from "../../session";
 
 type OAuthProvider = "google" | "microsoft";
 const PROVIDERS: CalendarProvider[] = ["microsoft", "google", "caldav"];
+const SETUP_GUIDE = "https://github.com/infrarhq/marscal/blob/main/docs/integrations.md#calendars";
+
 /** Short tile names; the full product name is in the accessible label. */
 const TILE_NAME: Record<CalendarProvider, string> = {
   google: "Google",
@@ -455,6 +458,7 @@ function ProviderTile({
   onCaldav: () => void;
 }) {
   const t = useT();
+  const unavailable = useUnavailable();
   const label = t(connected ? "calendars.connect.addFor" : "calendars.connect.buttonFor", {
     provider: providerName(provider),
   });
@@ -491,7 +495,7 @@ function ProviderTile({
           {action}
         </a>
       ) : (
-        <Button size="sm" disabled aria-label={label} title={t("calendars.connect.notConfigured")}>
+        <Button size="sm" disabled aria-label={label} title={unavailable(providerName(provider))}>
           {action}
         </Button>
       )}
@@ -512,6 +516,7 @@ function ProviderButton({
   onCaldav: () => void;
 }) {
   const t = useT();
+  const unavailable = useUnavailable();
   const label = t("calendars.connect.oauthButton", { provider: providerName(provider) });
   const variant = primary ? "primary" : "secondary";
   if (provider === "caldav")
@@ -523,7 +528,7 @@ function ProviderButton({
     );
   if (!available)
     return (
-      <Button disabled title={t("calendars.connect.notConfigured")}>
+      <Button disabled title={unavailable(providerName(provider))}>
         <ProviderMark provider={provider} size="xs" />
         {label}
       </Button>
@@ -538,15 +543,23 @@ function ProviderButton({
 
 function NotConfiguredNote({ providers }: { providers: CalendarsOverview["providers"] }) {
   const t = useT();
+  const me = useMe();
+  const unavailable = useUnavailable();
   const missing = (["microsoft", "google"] as const).filter((p) => !providers[p]);
   if (missing.length === 0) return null;
   return (
     <p className="cal-note cal-not-configured">
       <Icon name="info" size={14} />
       <span>
-        {t("calendars.connect.notConfiguredList", {
-          providers: missing.map(providerName).join(", "),
-        })}
+        {unavailable(missing.map(providerName).join(", "))}
+        {me.isAdmin && me.deployment !== "cloud" && (
+          <>
+            {" "}
+            <a href={SETUP_GUIDE} target="_blank" rel="noreferrer">
+              {t("calendars.unavailable.guide")}
+            </a>
+          </>
+        )}
       </span>
     </p>
   );

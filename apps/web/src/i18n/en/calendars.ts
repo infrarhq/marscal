@@ -35,7 +35,6 @@ export default {
   "calendars.reconnectNote":
     "Reconnecting adds the account again, then you can disconnect this one.",
   "calendars.reconnect": "Reconnect",
-  "calendars.reconnectUnavailable": "{provider} is not configured by your administrator.",
   "calendars.paused": "Paused until the account syncs",
   "calendars.synced": "Synced {when}",
   "calendars.lastSynced": "Last synced {when}",
@@ -65,7 +64,7 @@ export default {
   "calendars.connect.short.google": "Workspace",
   "calendars.connect.short.microsoft": "Outlook",
   "calendars.connect.short.caldav": "Any server",
-  "calendars.connect.short.unavailable": "Not set up",
+  "calendars.connect.short.unavailable": "Not available",
   "calendars.connect.short.connected": "Connected",
   "calendars.connect.button": "Connect",
   "calendars.connect.add": "Add",
@@ -73,8 +72,12 @@ export default {
   "calendars.connect.buttonFor": "Connect {provider}",
   "calendars.connect.caldavButton": "Connect CalDAV",
   "calendars.connect.oauthButton": "Connect {provider}",
-  "calendars.connect.notConfigured": "Not configured by your administrator.",
-  "calendars.connect.notConfiguredList": "Not configured by your administrator: {providers}.",
+  "calendars.unavailable.cloud": "Not available on Marscal Cloud yet: {providers}.",
+  "calendars.unavailable.admin":
+    "Not set up on this server yet: {providers}. It needs an OAuth app in the server's configuration.",
+  "calendars.unavailable.member":
+    "Not set up on this server yet: {providers}. Ask your administrator.",
+  "calendars.unavailable.guide": "How to set it up",
   "calendars.connect.encrypted":
     "CalDAV passwords are stored encrypted. Use an app password if your provider offers one.",
 
