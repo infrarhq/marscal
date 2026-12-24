@@ -8,6 +8,8 @@ import {
 import { Type as T } from "@sinclair/typebox";
 import type { AppDeps, TypedApp } from "../../app.js";
 import { requireUser } from "../../auth/guard.js";
+import type { SessionUser } from "../../auth/sessions.js";
+import type { Queryable } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
 import { loadBookingDetails } from "../../notifications/booking-details.js";
 import { bookingIcs } from "../../notifications/ics.js";
@@ -41,6 +43,54 @@ const FILTERS: Record<BookingScope, string> = {
     "EXISTS (SELECT 1 FROM booking_attendees a WHERE a.booking_id = b.id AND a.recurrence_id IS NOT NULL AND a.cancelled_at IS NULL) AND b.end_at >= now() AND b.status IN ('accepted', 'pending')",
 };
 
+export interface BookingQuery {
+  scope?: BookingScope;
+  teamId?: string;
+  q?: string;
+  limit?: number;
+}
+
+/**
+ * Hosts see their bookings; team managers see their team's. Instance admins
+ * can also manage preserved bookings belonging to removed members.
+ */
+export async function listBookings(
+  db: Queryable,
+  user: Pick<SessionUser, "id" | "isAdmin">,
+  query: BookingQuery,
+): Promise<Booking[]> {
+  const scope = query.scope ?? "upcoming";
+  const order =
+    scope === "upcoming" || scope === "pending" || scope === "recurring" ? "ASC" : "DESC";
+  const { rows } = await db.query<Booking>(
+    `${BOOKING_SELECT}
+      WHERE (($5 AND EXISTS (SELECT 1 FROM booking_hosts rh JOIN users ru ON ru.id = rh.user_id WHERE rh.booking_id = b.id AND ru.removed_at IS NOT NULL)) OR b.id IN (SELECT booking_id FROM booking_hosts WHERE user_id = $1)
+             OR e.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1 AND role IN ('owner', 'admin')))
+        AND ($2::uuid IS NULL OR e.team_id = $2)
+        AND ($3::text IS NULL OR b.title ILIKE '%' || $3 || '%'
+             OR EXISTS (SELECT 1 FROM booking_attendees a WHERE a.booking_id = b.id AND (a.name ILIKE '%' || $3 || '%' OR a.email ILIKE '%' || $3 || '%')))
+        AND ${FILTERS[scope]}
+      ORDER BY b.start_at ${order} LIMIT $4`,
+    [user.id, query.teamId ?? null, query.q?.trim() || null, query.limit ?? 200, user.isAdmin],
+  );
+  return rows;
+}
+
+export async function getBooking(
+  db: Queryable,
+  user: Pick<SessionUser, "id" | "isAdmin">,
+  uid: string,
+): Promise<Booking> {
+  const { rows } = await db.query<Booking>(
+    `${BOOKING_SELECT}
+    WHERE b.uid = $2 AND ($3 OR b.id IN (SELECT booking_id FROM booking_hosts WHERE user_id = $1)
+          OR e.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1 AND role IN ('owner', 'admin')))`,
+    [user.id, uid, user.isAdmin],
+  );
+  if (!rows[0]) throw notFound("Booking");
+  return rows[0];
+}
+
 export async function bookingRoutes(
   app: TypedApp,
   { db, bookings, config }: AppDeps,
@@ -59,30 +109,7 @@ export async function bookingRoutes(
       },
     },
     async (req) => {
-      const user = requireUser(req);
-      const scope = req.query.scope ?? "upcoming";
-      const order =
-        scope === "upcoming" || scope === "pending" || scope === "recurring" ? "ASC" : "DESC";
-      // Hosts see their bookings; team managers see their team's. Instance admins
-      // can also manage preserved bookings belonging to removed members.
-      const { rows } = await db.query(
-        `${BOOKING_SELECT}
-          WHERE (($5 AND EXISTS (SELECT 1 FROM booking_hosts rh JOIN users ru ON ru.id = rh.user_id WHERE rh.booking_id = b.id AND ru.removed_at IS NOT NULL)) OR b.id IN (SELECT booking_id FROM booking_hosts WHERE user_id = $1)
-                 OR e.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1 AND role IN ('owner', 'admin')))
-            AND ($2::uuid IS NULL OR e.team_id = $2)
-            AND ($3::text IS NULL OR b.title ILIKE '%' || $3 || '%'
-                 OR EXISTS (SELECT 1 FROM booking_attendees a WHERE a.booking_id = b.id AND (a.name ILIKE '%' || $3 || '%' OR a.email ILIKE '%' || $3 || '%')))
-            AND ${FILTERS[scope]}
-          ORDER BY b.start_at ${order} LIMIT $4`,
-        [
-          user.id,
-          req.query.teamId ?? null,
-          req.query.q?.trim() || null,
-          req.query.limit ?? 200,
-          user.isAdmin,
-        ],
-      );
-      return rows;
+      return listBookings(db, requireUser(req), req.query);
     },
   );
 
@@ -90,15 +117,7 @@ export async function bookingRoutes(
     "/api/bookings/:uid",
     { schema: { params: T.Object({ uid: T.String() }), response: { 200: Booking } } },
     async (req) => {
-      const user = requireUser(req);
-      const { rows } = await db.query(
-        `${BOOKING_SELECT}
-        WHERE b.uid = $2 AND ($3 OR b.id IN (SELECT booking_id FROM booking_hosts WHERE user_id = $1)
-              OR e.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1 AND role IN ('owner', 'admin')))`,
-        [user.id, req.params.uid, user.isAdmin],
-      );
-      if (!rows[0]) throw notFound("Booking");
-      return rows[0];
+      return getBooking(db, requireUser(req), req.params.uid);
     },
   );
 

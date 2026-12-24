@@ -56,7 +56,9 @@ export function SettingsTab({
   if (!form || !data) return <SettingsSkeleton />;
 
   const dirty =
-    form.bookingFooter !== data.bookingFooter || form.requireTwoFactor !== data.requireTwoFactor;
+    form.bookingFooter !== data.bookingFooter ||
+    form.requireTwoFactor !== data.requireTwoFactor ||
+    form.allowConnectedApps !== data.allowConnectedApps;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -64,6 +66,7 @@ export function SettingsTab({
     const body: InstanceSettingsUpdate = {
       bookingFooter: form.bookingFooter.trim(),
       requireTwoFactor: form.requireTwoFactor,
+      allowConnectedApps: form.allowConnectedApps,
     };
     const saved = await save.run(() => api.updateSettings(body));
     if (saved) {
@@ -142,6 +145,18 @@ export function SettingsTab({
               {plural(t, "admin.settings.no2fa", no2fa.length)}
             </Alert>
           )}
+        </FormSection>
+
+        <FormSection
+          title={t("admin.settings.apps")}
+          description={t("admin.settings.appsDescription")}
+        >
+          <ToggleRow
+            title={t("admin.settings.allowConnectedApps")}
+            description={t("admin.settings.allowConnectedAppsHint")}
+            checked={form.allowConnectedApps}
+            onChange={(v) => setForm({ ...form, allowConnectedApps: v })}
+          />
         </FormSection>
 
         {config && (

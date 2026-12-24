@@ -46,6 +46,7 @@ export interface HarnessOptions {
   stripeClient?: BuildOptions["stripeClient"];
   calendarClientFactory?: ClientFactory;
   oidcFactory?: OidcFactory;
+  appClientFetch?: BuildOptions["appClientFetch"];
   config?: Partial<Config>;
 }
 
@@ -112,6 +113,7 @@ export async function createHarness(opts: HarnessOptions = {}): Promise<Harness>
     mailer,
     calendarClientFactory: opts.calendarClientFactory,
     oidcFactory: opts.oidcFactory,
+    appClientFetch: opts.appClientFetch,
     notifier: {
       notify: async (q, e) => {
         events.push(e);

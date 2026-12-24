@@ -25,6 +25,7 @@
     "@fastify/type-provider-typebox": "^6.3.1",
     "@marscal/contracts": "workspace:*",
     "@marscal/core": "workspace:*",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@simplewebauthn/server": "14.2.1",
     "@sinclair/typebox": "^0.34.52",
     "fastify": "^5.12.10",
@@ -40,6 +41,7 @@
     "tsdav": "^2.5.3"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@types/luxon": "^3.7.6",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",

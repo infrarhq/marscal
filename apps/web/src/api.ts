@@ -8,6 +8,10 @@ import type {
   AuditEntry,
   AuthConfig,
   AuthenticationOverview,
+  AuthorizationDecision,
+  AuthorizationQuery,
+  AuthorizationRequest,
+  AuthorizationResult,
   BillingLink,
   Booking,
   BookingCreated,
@@ -21,6 +25,7 @@ import type {
   CloudOverview,
   CompanyProfile,
   CompanyProfileUpdate,
+  ConnectedApps,
   EmailLoginResult,
   EmailLoginStart,
   EmailLoginVerify,
@@ -178,6 +183,14 @@ export const api = {
   apiKeys: () => get<ApiKey[]>("/api/api-keys"),
   createApiKey: (b: ApiKeyInput) => post<ApiKeyCreated>("/api/api-keys", b),
   deleteApiKey: (id: string) => del(`/api/api-keys/${id}`),
+
+  // Connected apps
+  authorization: (request: AuthorizationQuery) =>
+    get<AuthorizationRequest>(`/api/oauth/authorization?${qs(request)}`),
+  decideAuthorization: (b: AuthorizationDecision) =>
+    post<AuthorizationResult>("/api/oauth/authorization", b),
+  connectedApps: () => get<ConnectedApps>("/api/connected-apps"),
+  disconnectApp: (id: string) => del(`/api/connected-apps/${id}`),
 
   // Teams
   teams: () => get<Team[]>("/api/teams"),

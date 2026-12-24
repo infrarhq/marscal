@@ -1,0 +1,67 @@
+/* Settings, Connected apps: the address, the steps for each app and the list.
+   The list reuses the API keys table with one column less. */
+.ca-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding: var(--space-20);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.ca-address {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+}
+.ca-url {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.ca-url code {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  font: var(--type-mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.ca-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ca-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+  margin: 0;
+  padding-left: var(--space-20);
+  font: var(--type-small);
+}
+.ca-steps .ak-curl {
+  margin-top: var(--space-8);
+}
+
+@media (min-width: 761px) {
+  .ca-table .ak-head,
+  .ca-table .ak-row {
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 32px;
+  }
+}
+@media (max-width: 760px) {
+  .ca-table .ak-row {
+    align-items: start;
+    grid-template-areas:
+      "name name actions"
+      "status used used"
+      "expires expires expires";
+  }
+}

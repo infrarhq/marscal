@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS: InstanceSettings = {
   organizationName: "",
   bookingFooter: "",
   requireTwoFactor: false,
+  allowConnectedApps: true,
 };
 
 export async function loadSettings(q: Queryable): Promise<InstanceSettings> {
@@ -260,6 +261,8 @@ export async function adminRoutes(
       const admin = requireAdmin(req);
       if (admin.viaApiKey && req.body.requireTwoFactor !== undefined)
         throw forbidden("Change the two-factor requirement from the web app");
+      if (admin.viaApiKey && req.body.allowConnectedApps !== undefined)
+        throw forbidden("Allow or block connected apps from the web app");
       const next = { ...(await loadSettings(db)), ...req.body };
       if (next.requireTwoFactor && admin.authMethod === "email") {
         const { rows } = await db.query<{ ok: boolean }>(

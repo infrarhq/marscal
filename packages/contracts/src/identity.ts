@@ -93,7 +93,8 @@ export const EmailLoginVerify = T.Object(
     invitation: T.Optional(Uuid),
     /** Browser time zone and language, used when the account is created. */
     timezone: T.Optional(T.String({ maxLength: 64 })),
-    returnTo: T.Optional(T.String({ maxLength: 2000 })),
+    /** Long enough for the request of an app that wants to connect. */
+    returnTo: T.Optional(T.String({ maxLength: 4000 })),
     /** The version of the service documents the person accepted to open a workspace. */
     acceptTerms: T.Optional(T.String({ maxLength: 20 })),
   },
@@ -302,6 +303,8 @@ export const InstanceSettings = T.Object({
   bookingFooter: T.String({ maxLength: 500 }),
   /** Email accounts must add a passkey or an authenticator app before using marscal. */
   requireTwoFactor: T.Boolean(),
+  /** Members may let apps such as Claude and ChatGPT use Marscal for them. */
+  allowConnectedApps: T.Boolean(),
 });
 export type InstanceSettings = Static<typeof InstanceSettings>;
 

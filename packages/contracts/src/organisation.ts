@@ -56,6 +56,8 @@ export const RESERVED_PUBLIC_NAMES = new Set([
   "company",
   "billing",
   "organisation",
+  "mcp",
+  "oauth",
 ]);
 export type PublicAddress = { embedded: boolean } & (
   | { kind: "user" | "team"; slug: string; event?: string }

@@ -4,6 +4,7 @@ import { loadConfig } from "./config.js";
 import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
 import { checkDeployment } from "./db/shared.js";
+import { pruneConnectedApps } from "./mcp/oauth.js";
 
 const config = loadConfig();
 const db = createPool(config.databaseUrl);
@@ -36,6 +37,7 @@ const housekeeping = setInterval(async () => {
   try {
     if (app.marscal.shared) return await app.marscal.shared.prune();
     await pruneExpiredSessions(db);
+    await pruneConnectedApps(db);
     await db.query(
       "DELETE FROM jobs WHERE (done_at < now() - interval '14 days') OR (failed_at < now() - interval '60 days')",
     );

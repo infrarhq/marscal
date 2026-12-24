@@ -42,6 +42,32 @@ export async function loadEventType(db: Queryable, id: string): Promise<EventTyp
   return rows[0];
 }
 
+/** A person's own event types and those of their teams; administrators see every team. */
+export async function listEventTypes(
+  db: Queryable,
+  user: Pick<SessionUser, "id" | "isAdmin">,
+): Promise<EventType[]> {
+  const { rows } = await db.query<EventType>(
+    `${EVENT_TYPE_SELECT}
+    WHERE e.user_id = $1 OR e.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)
+       OR ($2 AND e.team_id IS NOT NULL)
+    ORDER BY e.team_id NULLS FIRST, e.position, e.title`,
+    [user.id, user.isAdmin],
+  );
+  return rows;
+}
+
+export async function visibleEventType(
+  db: Queryable,
+  user: Pick<SessionUser, "id" | "isAdmin">,
+  id: string,
+): Promise<EventType> {
+  const e = await loadEventType(db, id);
+  if (e.teamId ? !(user.isAdmin || (await teamRole(db, e.teamId, user.id))) : e.userId !== user.id)
+    throw notFound("Event type");
+  return e;
+}
+
 export async function assertCanEditEvent(
   db: Queryable,
   e: Pick<EventType, "teamId" | "userId">,
@@ -184,15 +210,7 @@ export async function eventTypeRoutes(app: TypedApp, { db, config }: AppDeps): P
     "/api/event-types",
     { schema: { response: { 200: T.Array(EventType) } } },
     async (req) => {
-      const user = requireUser(req);
-      const { rows } = await db.query(
-        `${EVENT_TYPE_SELECT}
-        WHERE e.user_id = $1 OR e.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)
-           OR ($2 AND e.team_id IS NOT NULL)
-        ORDER BY e.team_id NULLS FIRST, e.position, e.title`,
-        [user.id, user.isAdmin],
-      );
-      return rows;
+      return listEventTypes(db, requireUser(req));
     },
   );
 
@@ -270,13 +288,7 @@ export async function eventTypeRoutes(app: TypedApp, { db, config }: AppDeps): P
     "/api/event-types/:id",
     { schema: { params: Params, response: { 200: EventType } } },
     async (req) => {
-      const user = requireUser(req);
-      const e = await loadEventType(db, req.params.id);
-      if (
-        e.teamId ? !(user.isAdmin || (await teamRole(db, e.teamId, user.id))) : e.userId !== user.id
-      )
-        throw notFound("Event type");
-      return e;
+      return visibleEventType(db, requireUser(req), req.params.id);
     },
   );
 

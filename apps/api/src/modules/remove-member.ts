@@ -44,6 +44,7 @@ export async function removeMember(
   for (const table of [
     "sessions",
     "api_keys",
+    "oauth_grants",
     "mfa_challenges",
     "sso_recovery_codes",
     "user_totp",

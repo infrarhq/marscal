@@ -90,6 +90,7 @@ type Route =
   | "session"
   | "mfa"
   | "api_key"
+  | "app"
   | "scim"
   | "invitation"
   | "workspace"

@@ -51,6 +51,7 @@ function categoryOf(action: string): Category | null {
       return "events";
     case "calendar":
     case "api_key":
+    case "connected_app":
     case "webhook":
       return "integrations";
     case "settings":
