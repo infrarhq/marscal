@@ -3,6 +3,19 @@ import { type Static, T, type TSchema } from "./typebox.js";
 export const Nullable = <S extends TSchema>(s: S) => T.Union([s, T.Null()]);
 
 export const Slug = T.String({ pattern: "^[a-z0-9][a-z0-9-]{0,62}$" });
+
+/** A slug from a name: "Sales Team Italia" becomes "sales-team-italia". Can be empty. */
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, 63)
+    .replace(/-+$/, "");
+}
+
 export const Username = T.String({ pattern: "^[a-z0-9][a-z0-9-]{1,38}$" });
 export const IsoDateTime = T.String({ format: "date-time" });
 export const IsoDate = T.String({ format: "date" });

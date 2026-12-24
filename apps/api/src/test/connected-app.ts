@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { AuthorizationQuery } from "@marscal/contracts";
+import { APP_SCOPES, type AuthorizationQuery } from "@marscal/contracts";
 import type { TypedApp } from "../app.js";
 import { sha256 } from "../lib/crypto.js";
 import type { FetchClient } from "../mcp/clients.js";
@@ -78,14 +78,17 @@ export async function connect(
   app: TypedApp,
   publicUrl: string,
   session: string,
-  opts: { write?: boolean; request?: AuthorizationQuery } = {},
+  opts: { write?: boolean; manage?: boolean; request?: AuthorizationQuery } = {},
 ) {
-  const { verifier, request } = authorization(publicUrl, opts.request);
+  const { verifier, request } = authorization(publicUrl, {
+    ...(opts.manage === undefined ? {} : { scope: APP_SCOPES.join(" ") }),
+    ...opts.request,
+  });
   const decision = await app.inject({
     method: "POST",
     url: "/api/oauth/authorization",
     cookies: { marscal_session: session },
-    payload: { request, approve: true, write: opts.write ?? true },
+    payload: { request, approve: true, write: opts.write ?? true, manage: opts.manage },
   });
   if (decision.statusCode !== 200) throw new Error(decision.body);
   const answer = new URL(decision.json().url);

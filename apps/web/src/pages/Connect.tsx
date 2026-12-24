@@ -81,6 +81,8 @@ export function ConnectPage() {
     [request, gated],
   );
   const [write, setWrite] = useState(true);
+  // Off until the person wants it: it decides what every guest can book.
+  const [manage, setManage] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [ending, setEnding] = useState<"waiting" | "done" | "late">();
   const decision = useAction();
@@ -106,7 +108,9 @@ export function ConnectPage() {
     // It has to open during the click, or browsers block it.
     const local = approve && consent?.returnHost === null;
     const tab = local ? window.open(TAB_PAGE, "_blank") : null;
-    const result = await decision.run(() => api.decideAuthorization({ request, approve, write }));
+    const result = await decision.run(() =>
+      api.decideAuthorization({ request, approve, write, manage }),
+    );
     if (tab && result?.id && (await ready(tab).catch(() => false))) {
       tab.location.replace(result.url);
       setEnding("waiting");
@@ -230,6 +234,15 @@ export function ConnectPage() {
                   description={t("connect.writeHint", { name: consent.name })}
                   checked={write}
                   onChange={setWrite}
+                  disabled={busy}
+                />
+              )}
+              {consent.scopes.includes("marscal:manage") && (
+                <ToggleRow
+                  title={t("connect.manageSetup")}
+                  description={t("connect.manageSetupHint")}
+                  checked={manage}
+                  onChange={setManage}
                   disabled={busy}
                 />
               )}

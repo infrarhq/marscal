@@ -6,6 +6,18 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- Connected apps can change the setup, when the person allows it: event types, working hours, special
+  dates, time away and workflows such as a reminder the day before. This is a permission of its own
+  and starts off. Connect an app again to add it to a connection that already exists.
+- Connected apps can filter bookings by date and event type and read long lists page by page.
+
+### Changed
+
+- Connected apps: free times that do not fit in one answer stop after a whole day and say where to
+  continue.
+
 ## [0.2.1] - 2026-12-24
 
 ### Changed

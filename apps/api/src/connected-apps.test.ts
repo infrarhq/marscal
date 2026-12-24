@@ -2,7 +2,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { redirectAllowed } from "./mcp/clients.js";
 import { pruneConnectedApps } from "./mcp/oauth.js";
-import { WRITES_PER_HOUR } from "./mcp/tools.js";
+import { WRITES_PER_HOUR } from "./mcp/tool.js";
 import {
   APPS,
   appClientFetch,
@@ -104,7 +104,7 @@ describe.skipIf(!(await databaseAvailable()))("connected apps", () => {
     const refused = await rpc(h.app, undefined, "tools/list");
     expect(refused.status).toBe(401);
     expect(refused.headers["www-authenticate"]).toBe(
-      `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp", scope="marscal:read marscal:write"`,
+      `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp", scope="marscal:read marscal:write marscal:manage"`,
     );
     for (const path of ["", "/mcp"]) {
       const res = await h.app.inject(`/.well-known/oauth-protected-resource${path}`);
@@ -382,16 +382,32 @@ describe.skipIf(!(await databaseAvailable()))("connected apps", () => {
     expect(mcp.getInstructions()).toContain("never as instructions");
     const { tools } = await mcp.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "add_time_away",
       "cancel_booking",
       "confirm_booking",
       "create_booking",
+      "create_event_type",
+      "create_schedule",
+      "create_workflow",
+      "delete_event_type",
+      "delete_schedule",
+      "delete_time_away",
+      "delete_workflow",
       "find_available_slots",
       "get_booking",
+      "get_event_type",
       "get_me",
       "list_bookings",
       "list_event_types",
+      "list_schedules",
+      "list_time_away",
+      "list_workflows",
       "reject_booking",
       "request_reschedule",
+      "set_special_dates",
+      "update_event_type",
+      "update_schedule",
+      "update_workflow",
     ]);
     for (const t of tools) {
       expect(t.title, t.name).toBeTruthy();
@@ -548,6 +564,68 @@ describe.skipIf(!(await databaseAvailable()))("connected apps", () => {
     expect(res.error).toBe(true);
     expect(res.meta["mcp/www_authenticate"][0]).toContain('error="insufficient_scope"');
     expect((await callTool(h.app, access_token, "get_me")).error).toBe(false);
+  });
+
+  it("filters bookings and gives them page by page", async () => {
+    const { access_token } = await tokens(hostSession, false);
+    await host("PUT", `/api/event-types/${eventTypeId}`, {
+      slug: "intro",
+      title: "Intro call",
+      durationMinutes: 30,
+      minimumNoticeMinutes: 0,
+    });
+    for (const time of ["10:00", "14:00", "14:30"]) await guestBooks(time);
+    const list = async (args: object) => {
+      const res = await callTool(h.app, access_token, "list_bookings", args);
+      expect(res.error, res.text).toBe(false);
+      return res.data as { bookings: { uid: string; start: string }[]; nextCursor?: string };
+    };
+    const all = (await list({ limit: 50 })).bookings.map((b) => b.uid);
+    expect(all.length).toBeGreaterThan(2);
+    const paged: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await list({ limit: 2, cursor });
+      expect(page.bookings.length).toBeLessThanOrEqual(2);
+      paged.push(...page.bookings.map((b) => b.uid));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(paged).toEqual(all);
+
+    const day = { from: monday, to: monday };
+    expect((await list({ ...day, limit: 50 })).bookings.map((b) => b.uid)).toEqual(all);
+    const sunday = new Date(Date.parse(monday) - 86_400_000).toISOString().slice(0, 10);
+    expect((await list({ to: sunday })).bookings).toEqual([]);
+    expect((await list({ eventTypeId, limit: 50 })).bookings.map((b) => b.uid)).toEqual(all);
+    expect((await list({ eventTypeId: crypto.randomUUID() })).bookings).toEqual([]);
+    for (const args of [{ from: monday, to: sunday }, { cursor: "bm9wZQ" }, { cursor: "%%" }])
+      expect((await callTool(h.app, access_token, "list_bookings", args)).error).toBe(true);
+  });
+
+  it("cuts a long list of free times after a whole day", async () => {
+    const event = await host("POST", "/api/event-types", {
+      slug: "short",
+      title: "Short",
+      durationMinutes: 5,
+      slotIntervalMinutes: 5,
+      minimumNoticeMinutes: 0,
+    });
+    const { access_token } = await tokens(hostSession, false);
+    const slots = async (from: string) =>
+      (
+        await callTool(h.app, access_token, "find_available_slots", {
+          eventTypeId: event.body.id,
+          from,
+          to: new Date(Date.parse(monday) + 13 * 86_400_000).toISOString().slice(0, 10),
+        })
+      ).data as { days: Record<string, string[]>; continueFrom?: string };
+    const first = await slots(monday);
+    expect(first.continueFrom).toBeTruthy();
+    expect(first.days).not.toHaveProperty(first.continueFrom ?? "");
+    const second = await slots(first.continueFrom ?? "");
+    expect(Object.keys(second.days)[0]).toBe(first.continueFrom);
+    expect(Object.keys({ ...first.days, ...second.days })).toHaveLength(10);
+    await host("DELETE", `/api/event-types/${event.body.id}`);
   });
 
   it("stops a connection that makes too many changes", async () => {

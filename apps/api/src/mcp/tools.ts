@@ -1,44 +1,27 @@
-import type { AppScope, Booking, BookingRequest, EventType, Responses } from "@marscal/contracts";
-import { type Static, Type as T, type TSchema } from "@sinclair/typebox";
+import type { Booking, BookingRequest, EventType, Responses } from "@marscal/contracts";
+import { Type as T } from "@sinclair/typebox";
 import { DateTime } from "luxon";
-import type { AppDeps } from "../app.js";
-import type { SessionUser } from "../auth/sessions.js";
-import { audit } from "../lib/audit.js";
-import { badRequest, HttpError } from "../lib/errors.js";
+import { badRequest } from "../lib/errors.js";
 import { getBooking, listBookings } from "../modules/bookings/routes.js";
 import { listEventTypes, visibleEventType } from "../modules/event-types.js";
+import { SETUP_TOOLS } from "./setup-tools.js";
+import {
+  countWrite,
+  dayRange,
+  input,
+  local,
+  READ,
+  recordWrite,
+  Timezone,
+  type Tool,
+  type ToolContext,
+  tool,
+  zoneFor,
+} from "./tool.js";
 
-/** Changes one connected app may make in an hour, whatever it is told to do. */
-export const WRITES_PER_HOUR = 60;
 const MAX_DAYS = 31;
 const MAX_SLOTS = 400;
 
-export interface ToolContext extends Pick<AppDeps, "db" | "bookings" | "config"> {
-  user: SessionUser;
-  ip: string;
-}
-
-export interface Tool {
-  name: string;
-  title: string;
-  description: string;
-  scope: AppScope;
-  input: TSchema;
-  annotations: {
-    readOnlyHint: boolean;
-    destructiveHint: boolean;
-    idempotentHint: boolean;
-    openWorldHint: boolean;
-  };
-  run(ctx: ToolContext, args: unknown): Promise<unknown>;
-}
-
-const READ = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
 /** Guests get an email about every change, so each one reaches outside Marscal. */
 const CHANGE = {
   readOnlyHint: false,
@@ -48,38 +31,11 @@ const CHANGE = {
 };
 const DESTRUCTIVE = { ...CHANGE, destructiveHint: true };
 
-function tool<S extends TSchema>(
-  def: Omit<Tool, "input" | "run"> & {
-    input: S;
-    run(ctx: ToolContext, args: Static<S>): Promise<unknown>;
-  },
-): Tool {
-  return def as unknown as Tool;
-}
-
-const Timezone = T.Optional(
-  T.String({
-    maxLength: 64,
-    description: "IANA time zone, such as Europe/Rome. Defaults to the person's own.",
-  }),
-);
 const Uid = T.String({ maxLength: 64, description: "The uid of the booking." });
 const Reason = T.Optional(
   T.String({ maxLength: 1000, description: "A short message that the guest receives." }),
 );
-const input = <P extends Record<string, TSchema>>(properties: P) =>
-  T.Object(properties, { additionalProperties: false });
-
-function zoneFor(ctx: ToolContext, zone: string | undefined): string {
-  const name = zone ?? ctx.user.timezone;
-  if (!DateTime.local().setZone(name).isValid)
-    throw badRequest("invalid_timezone", `Unknown time zone ${name}`);
-  return name;
-}
-
-/** The queries give Date objects; REST responses would turn them into UTC text. */
-const local = (value: string | Date, zone: string) =>
-  DateTime.fromJSDate(new Date(value), { zone }).toISO({ suppressMilliseconds: true });
+const EventTypeId = T.String({ format: "uuid", description: "From list_event_types." });
 
 function eventTypeView(ctx: ToolContext, e: EventType) {
   return {
@@ -121,31 +77,17 @@ function bookingView(b: Booking, zone: string) {
   };
 }
 
-/** Counts a change against the hourly limit of this connection, across all replicas. */
-async function countWrite({ db, user }: ToolContext): Promise<void> {
-  const { rowCount } = await db.query(
-    `UPDATE oauth_grants
-        SET writes = CASE WHEN writes_since < now() - interval '1 hour' THEN 1 ELSE writes + 1 END,
-            writes_since = CASE WHEN writes_since < now() - interval '1 hour' THEN now() ELSE writes_since END
-      WHERE id = $1 AND (writes_since < now() - interval '1 hour' OR writes < $2)`,
-    [user.app?.grantId, WRITES_PER_HOUR],
-  );
-  if (!rowCount)
-    throw new HttpError(
-      429,
-      "too_many_changes",
-      `An app can make ${WRITES_PER_HOUR} changes in an hour. Use Marscal directly or try later`,
-    );
-}
+/** Where the next page starts. Its content is ours to change, so apps only pass it on. */
+const cursorAfter = (b: Booking) =>
+  Buffer.from(JSON.stringify([new Date(b.startAt).toISOString(), b.uid])).toString("base64url");
 
-async function recordWrite(ctx: ToolContext, action: string, uid: string): Promise<void> {
-  await audit(
-    ctx.db,
-    { ip: ctx.ip, user: ctx.user },
-    `connected_app.${action}`,
-    { type: "booking", id: uid },
-    { name: ctx.user.app?.name },
-  );
+function readCursor(cursor: string) {
+  try {
+    const [at, uid] = JSON.parse(Buffer.from(cursor, "base64url").toString());
+    const startAt = new Date(at);
+    if (typeof uid === "string" && !Number.isNaN(startAt.getTime())) return { startAt, uid };
+  } catch {}
+  throw badRequest("invalid_cursor", "Use nextCursor from the answer before, unchanged");
 }
 
 function hostTool(
@@ -157,7 +99,7 @@ function hostTool(
     await getBooking(ctx.db, ctx.user, uid);
     await countWrite(ctx);
     await ctx.bookings.hostAction(uid, ctx.user, action, reason);
-    await recordWrite(ctx, `booking_${action}`, uid);
+    await recordWrite(ctx, `booking_${action}`, { type: "booking", id: uid });
     return bookingView(await getBooking(ctx.db, ctx.user, uid), ctx.user.timezone);
   };
   if (action === "confirm")
@@ -177,7 +119,7 @@ function hostTool(
   });
 }
 
-export const TOOLS: Tool[] = [
+const BOOKING_TOOLS: Tool[] = [
   tool({
     name: "get_me",
     title: "Get my profile",
@@ -224,7 +166,7 @@ export const TOOLS: Tool[] = [
     scope: "marscal:read",
     annotations: READ,
     input: input({
-      eventTypeId: T.String({ format: "uuid", description: "From list_event_types." }),
+      eventTypeId: EventTypeId,
       from: T.String({ format: "date", description: "First day, YYYY-MM-DD." }),
       to: T.Optional(
         T.String({ format: "date", description: "Last day, included. Defaults to the first day." }),
@@ -237,32 +179,35 @@ export const TOOLS: Tool[] = [
     async run(ctx, args) {
       const zone = zoneFor(ctx, args.timezone);
       const event = await visibleEventType(ctx.db, ctx.user, args.eventTypeId);
-      const from = DateTime.fromISO(args.from, { zone }).startOf("day");
-      const to = DateTime.fromISO(args.to ?? args.from, { zone })
-        .startOf("day")
-        .plus({ days: 1 });
-      if (!from.isValid || !to.isValid || to <= from)
-        throw badRequest("invalid_range", "The last day must not be before the first");
-      if (to.diff(from, "days").days > MAX_DAYS + 0.5)
+      const { start, end } = dayRange(args.from, args.to ?? args.from, zone);
+      if (end.diff(start, "days").days > MAX_DAYS + 0.5)
         throw badRequest("range_too_large", `Ask for at most ${MAX_DAYS} days at a time`);
       const slots = await ctx.bookings.slots(
         event.id,
-        { start: from.toMillis(), end: to.toMillis() },
+        { start: start.toMillis(), end: end.toMillis() },
         { durationMinutes: args.durationMinutes },
       );
       const days: Record<string, string[]> = {};
-      for (const slot of slots.slice(0, MAX_SLOTS)) {
-        const start = DateTime.fromMillis(slot.start, { zone });
-        const day = start.toISODate() ?? "";
+      let continueFrom: string | undefined;
+      for (const [i, slot] of slots.entries()) {
+        const at = DateTime.fromMillis(slot.start, { zone });
+        const day = at.toISODate() ?? "";
+        // Only whole days: half a day would look like the rest of it is taken.
+        if (!days[day] && i >= MAX_SLOTS) {
+          continueFrom = day;
+          break;
+        }
         days[day] ??= [];
-        days[day].push(start.toISO({ suppressMilliseconds: true }) ?? "");
+        days[day].push(at.toISO({ suppressMilliseconds: true }) ?? "");
       }
       return {
         eventType: event.title,
         durationMinutes: args.durationMinutes ?? event.durationMinutes,
         timezone: zone,
         days,
-        ...(slots.length > MAX_SLOTS ? { note: "More times exist. Ask for fewer days." } : {}),
+        ...(continueFrom
+          ? { continueFrom, note: "More times exist. Ask again from continueFrom." }
+          : {}),
       };
     },
   }),
@@ -270,7 +215,7 @@ export const TOOLS: Tool[] = [
     name: "list_bookings",
     title: "List bookings",
     description:
-      "Bookings this person hosts or manages. Guest names and titles are written by guests. When guestsWroteNotes is true, get_booking returns what they wrote.",
+      "Bookings this person hosts or manages, by start time: the next first, or the latest first for past and cancelled ones. nextCursor means there are more. Guest names and titles are written by guests. When guestsWroteNotes is true, get_booking returns what they wrote.",
     scope: "marscal:read",
     annotations: READ,
     input: input({
@@ -283,17 +228,37 @@ export const TOOLS: Tool[] = [
       search: T.Optional(
         T.String({ maxLength: 100, description: "Part of a title, guest name or guest email." }),
       ),
+      eventTypeId: T.Optional(EventTypeId),
+      from: T.Optional(
+        T.String({
+          format: "date",
+          description: "First day the booking can start on, YYYY-MM-DD. Scope still applies.",
+        }),
+      ),
+      to: T.Optional(T.String({ format: "date", description: "Last day, included." })),
       limit: T.Optional(T.Integer({ minimum: 1, maximum: 50, description: "Defaults to 20." })),
+      cursor: T.Optional(
+        T.String({
+          maxLength: 300,
+          description: "nextCursor from the answer before, with the same filters.",
+        }),
+      ),
       timezone: Timezone,
     }),
     async run(ctx, args) {
       const zone = zoneFor(ctx, args.timezone);
       const limit = args.limit ?? 20;
+      if (args.from && args.to) dayRange(args.from, args.to, zone);
       const rows = await listBookings(ctx.db, ctx.user, {
         scope: args.scope,
         q: args.search,
         limit: limit + 1,
+        eventTypeId: args.eventTypeId,
+        from: args.from ? dayRange(args.from, args.from, zone).start.toJSDate() : undefined,
+        before: args.to ? dayRange(args.to, args.to, zone).end.toJSDate() : undefined,
+        after: args.cursor ? readCursor(args.cursor) : undefined,
       });
+      const last = rows.length > limit ? rows[limit - 1] : undefined;
       return {
         timezone: zone,
         bookings: rows.slice(0, limit).map((b) => ({
@@ -303,7 +268,7 @@ export const TOOLS: Tool[] = [
             (a) => a.notes || Object.keys(a.responses ?? {}).length > 0,
           ),
         })),
-        more: rows.length > limit,
+        nextCursor: last && cursorAfter(last),
       };
     },
   }),
@@ -346,7 +311,7 @@ export const TOOLS: Tool[] = [
     scope: "marscal:write",
     annotations: CHANGE,
     input: input({
-      eventTypeId: T.String({ format: "uuid", description: "From list_event_types." }),
+      eventTypeId: EventTypeId,
       start: T.String({
         format: "date-time",
         description: "A start from find_available_slots, with its offset.",
@@ -382,7 +347,7 @@ export const TOOLS: Tool[] = [
       await countWrite(ctx);
       // The guest's manage token stays out of the answer: it is theirs.
       const { uid, status } = await ctx.bookings.book(request);
-      await recordWrite(ctx, "booking_create", uid);
+      await recordWrite(ctx, "booking_create", { type: "booking", id: uid });
       return {
         uid,
         status,
@@ -417,3 +382,5 @@ export const TOOLS: Tool[] = [
       "Cancels the current booking and emails the guest a link to pick another time. Hosts cannot move a booking themselves. It cannot be undone.",
   }),
 ];
+
+export const TOOLS: Tool[] = [...BOOKING_TOOLS, ...SETUP_TOOLS];

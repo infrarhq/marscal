@@ -11,7 +11,10 @@ export default {
     "Your profile, event types and bookings, with the names, email addresses, notes and answers of your guests, and the free times worked out from your calendars.",
   "connect.write": "Change your bookings",
   "connect.writeHint":
-    "Book, approve, reject and cancel for you. Guests get an email about each change. Turn this off and {name} can only read.",
+    "Book, approve, reject and cancel for you. Guests get an email about each change. Turn this off and {name} cannot change your bookings.",
+  "connect.manageSetup": "Change your setup",
+  "connect.manageSetupHint":
+    "See, create, change and delete event types, working hours, time away and workflows. Workflows send emails to your guests without asking you each time.",
   "connect.data":
     "{name} receives this data and handles it under its own terms and privacy policy. You can disconnect it at any time in Settings.",
   "connect.return": "You will return to {host}. Allow this only if you started it yourself.",
@@ -66,7 +69,9 @@ export default {
   "apps.col.lastUsed": "Last used",
   "apps.col.connected": "Connected",
   "apps.access.read": "Read only",
-  "apps.access.write": "Read and change",
+  "apps.access.write": "Bookings",
+  "apps.access.manage": "Setup",
+  "apps.access.all": "Bookings and setup",
   "apps.neverUsed": "Never used",
   "apps.actionsFor": "Actions for {name}",
   "apps.disconnect": "Disconnect",
@@ -90,6 +95,20 @@ export default {
   "admin.audit.action.connected_app.booking_cancel": "Cancelled a booking through an app",
   "admin.audit.action.connected_app.booking_request_reschedule":
     "Asked for a new time through an app",
+  "admin.audit.action.connected_app.event_type_create": "Created an event type through an app",
+  "admin.audit.action.connected_app.event_type_update": "Updated an event type through an app",
+  "admin.audit.action.connected_app.event_type_delete": "Deleted an event type through an app",
+  "admin.audit.action.connected_app.schedule_create": "Created working hours through an app",
+  "admin.audit.action.connected_app.schedule_update": "Changed working hours through an app",
+  "admin.audit.action.connected_app.schedule_delete": "Deleted working hours through an app",
+  "admin.audit.action.connected_app.time_away_create": "Added time away through an app",
+  "admin.audit.action.connected_app.time_away_delete": "Deleted time away through an app",
+  "admin.audit.action.connected_app.workflow_create": "Created a workflow through an app",
+  "admin.audit.action.connected_app.workflow_update": "Updated a workflow through an app",
+  "admin.audit.action.connected_app.workflow_delete": "Deleted a workflow through an app",
   "admin.audit.target.connected_app": "Connected app",
+  "admin.audit.target.schedule": "Working hours",
+  "admin.audit.target.time_away": "Time away",
+  "admin.audit.target.workflow": "Workflow",
   "admin.audit.target.booking": "Booking",
 };

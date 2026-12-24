@@ -84,13 +84,24 @@ claude mcp add --transport http marscal https://<marscal>/mcp
 codex mcp add marscal --url https://<marscal>/mcp
 ```
 
-The person signs in to Marscal, sees which app asks and allows it to read, or to read and change
-bookings. The app then acts as that person and sees what they see:
+The person signs in to Marscal, sees which app asks and chooses what it may do. Reading is always
+part of it. Changing bookings and changing the setup are two separate choices, and the second one is
+off until the person turns it on. The app then acts as that person and sees what they see:
 
-| Tool | Access |
+| Permission | Tools |
 |---|---|
-| `get_me`, `list_event_types`, `find_available_slots`, `list_bookings`, `get_booking` | Read |
-| `create_booking`, `confirm_booking`, `reject_booking`, `cancel_booking`, `request_reschedule` | Change. Guests get the usual emails |
+| Read (`marscal:read`) | `get_me`, `list_event_types`, `get_event_type`, `find_available_slots`, `list_bookings`, `get_booking` |
+| Change bookings (`marscal:write`). Guests get the usual emails | `create_booking`, `confirm_booking`, `reject_booking`, `cancel_booking`, `request_reschedule` |
+| Change the setup (`marscal:manage`): event types | `create_event_type`, `update_event_type`, `delete_event_type` |
+| Change the setup: working hours | `list_schedules`, `create_schedule`, `update_schedule`, `set_special_dates`, `delete_schedule` |
+| Change the setup: time away | `list_time_away`, `add_time_away`, `delete_time_away` |
+| Change the setup: workflows | `list_workflows`, `create_workflow`, `update_workflow`, `delete_workflow` |
+
+A connection from before a permission existed does not get it. Connect the app again to add it.
+
+Some settings stay in Marscal. An app cannot make a workflow that writes to a fixed address, change
+the page guests see after booking, create team event types or choose their hosts. A reminder applies
+to bookings made or moved after it was created.
 
 A connection can make 60 changes in an hour. Each change is in the audit log with the name of the
 app. A connection that is not used for 30 days ends. People disconnect an app in **Settings →

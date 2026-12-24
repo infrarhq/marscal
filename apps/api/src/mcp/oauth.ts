@@ -263,12 +263,13 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
     },
     async (req) => {
       const user = await consenting(req);
-      const { request, approve, write } = req.body;
+      const { request, approve, write, manage = false } = req.body;
       const client = await identify(request);
       try {
         const asked = checkRequest(config, request);
         if (!approve) throw new RequestRefused("access_denied", "The person did not allow it");
-        const scopes = asked.filter((s) => s !== "marscal:write" || write);
+        const allowed = { "marscal:read": true, "marscal:write": write, "marscal:manage": manage };
+        const scopes = asked.filter((s) => allowed[s]);
         const { id, code } = await withTx(db, async (tx) => {
           const { rows } = await tx.query<{ id: string }>(
             "INSERT INTO oauth_grants (user_id, client_id, client_name, scopes) VALUES ($1, $2, $3, $4) RETURNING id",

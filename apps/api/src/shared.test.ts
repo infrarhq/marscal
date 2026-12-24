@@ -292,6 +292,35 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     expect((await book(b.eventTypeId)).text).toContain("not_found");
     expect((await book(a.eventTypeId)).data).toMatchObject({ status: "accepted" });
 
+    // The setup of one's own workspace, with the limits of its plan.
+    const setup = await (
+      await connect(app, config.publicUrl, people[0]?.cookie ?? "", { manage: true })
+    ).token();
+    const manage = (name: string, args: object) =>
+      callTool(app, setup.body.access_token, name, args);
+    const reminder = {
+      name: "Reminder",
+      eventTypeIds: [a.eventTypeId],
+      trigger: "before_start",
+      offsetMinutes: 1440,
+      action: "email_attendees",
+      subject: "Tomorrow",
+      body: "See you at {start_time}",
+    };
+    const made = await manage("create_workflow", reminder);
+    expect(made.error, made.text).toBe(false);
+    expect((await manage("create_workflow", { ...reminder, trigger: "booked" })).text).toContain(
+      "team_plan_required",
+    );
+    const paid = { id: made.data.id, action: "email_hosts" };
+    expect((await manage("update_workflow", paid)).text).toContain("team_plan_required");
+    const foreign = { ...reminder, eventTypeIds: [b.eventTypeId] };
+    expect((await manage("create_workflow", foreign)).text).toContain("not_found");
+    const theirs = { id: b.eventTypeId, title: "Mine now" };
+    expect((await manage("update_event_type", theirs)).text).toContain("not_found");
+    expect((await manage("list_schedules", {})).data.schedules).toHaveLength(1);
+    expect((await manage("delete_workflow", { id: made.data.id })).error).toBe(false);
+
     const refreshed = await form(app, "/oauth/token", {
       grant_type: "refresh_token",
       client_id: APPS.claude.client_id,

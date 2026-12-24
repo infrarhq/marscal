@@ -2,9 +2,9 @@ import { EventType, EventTypeInput, type HostInput, Uuid } from "@marscal/contra
 import { Type as T } from "@sinclair/typebox";
 import { DateTime } from "luxon";
 import type { AppDeps, TypedApp } from "../app.js";
-import { requireTeamManager, requireUser, teamRole } from "../auth/guard.js";
+import { type Actor, actorOf, requireTeamManager, requireUser, teamRole } from "../auth/guard.js";
 import type { SessionUser } from "../auth/sessions.js";
-import { type Queryable, type Tx, withTx } from "../db/pool.js";
+import { type Db, type Queryable, type Tx, withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound, PG, pgCode } from "../lib/errors.js";
 
@@ -176,35 +176,192 @@ function translate(err: unknown): never {
   throw err;
 }
 
-export async function eventTypeRoutes(app: TypedApp, { db, config }: AppDeps): Promise<void> {
-  async function assertMeetingProvider(input: EventTypeInput, hostIds: string[]) {
-    const kind = input.location?.kind;
-    if (kind !== "google_meet" && kind !== "microsoft_teams") return;
-    const provider = kind === "google_meet" ? "google" : "microsoft";
-    if (!config[provider])
-      throw badRequest(
-        "meeting_provider_unavailable",
-        "This meeting provider is not configured on this instance",
-      );
-    const { rows } = await db.query(
-      `SELECT u.id FROM users u JOIN calendars c ON c.id = u.destination_calendar_id
-       JOIN calendar_connections cc ON cc.id = c.connection_id
-       WHERE u.id = ANY($1::uuid[]) AND NOT c.read_only AND cc.provider = $2 AND cc.status = 'ok'`,
-      [hostIds, provider],
+type Deps = Pick<AppDeps, "db" | "config">;
+
+async function assertMeetingProvider(
+  db: Queryable,
+  config: AppDeps["config"],
+  input: EventTypeInput,
+  hostIds: string[],
+) {
+  const kind = input.location?.kind;
+  if (kind !== "google_meet" && kind !== "microsoft_teams") return;
+  const provider = kind === "google_meet" ? "google" : "microsoft";
+  if (!config[provider])
+    throw badRequest(
+      "meeting_provider_unavailable",
+      "This meeting provider is not configured on this instance",
     );
-    if (!hostIds.length || rows.length !== new Set(hostIds).size)
-      throw badRequest(
-        "meeting_calendar_required",
-        "Every potential host needs a writable destination calendar for this meeting provider. Connect it in Calendars first",
-      );
+  const { rows } = await db.query(
+    `SELECT u.id FROM users u JOIN calendars c ON c.id = u.destination_calendar_id
+     JOIN calendar_connections cc ON cc.id = c.connection_id
+     WHERE u.id = ANY($1::uuid[]) AND NOT c.read_only AND cc.provider = $2 AND cc.status = 'ok'`,
+    [hostIds, provider],
+  );
+  if (!hostIds.length || rows.length !== new Set(hostIds).size)
+    throw badRequest(
+      "meeting_calendar_required",
+      "Every potential host needs a writable destination calendar for this meeting provider. Connect it in Calendars first",
+    );
+}
+
+async function assertOwnSchedule(db: Queryable, scheduleId: string, userId: string): Promise<void> {
+  const { rowCount } = await db.query("SELECT 1 FROM schedules WHERE id = $1 AND user_id = $2", [
+    scheduleId,
+    userId,
+  ]);
+  if (!rowCount) throw badRequest("invalid_schedule", "Schedule not found");
+}
+
+/** Every editable setting of an event type, to change some of them and keep the rest. */
+export function eventTypeInput(e: EventType): EventTypeInput {
+  const { id, userId, hosts, bookingPath, teamId, schedulingType, ...settings } = e;
+  return teamId ? { ...settings, schedulingType } : settings;
+}
+
+export async function createEventType(
+  deps: Deps,
+  actor: Actor,
+  input: EventTypeInput,
+): Promise<EventType> {
+  const { db, config } = deps;
+  const { user } = actor;
+  validate(input);
+  const teamId = input.teamId ?? null;
+  if (teamId) {
+    await requireTeamManager(db, teamId, user);
+    if (input.schedulingType !== "collective" && input.schedulingType !== "round_robin") {
+      throw badRequest("invalid_scheduling_type", "Team events are collective or round_robin");
+    }
+  } else if (input.schedulingType && input.schedulingType !== "personal") {
+    throw badRequest(
+      "invalid_scheduling_type",
+      "Collective and round-robin events belong to a team",
+    );
   }
-  async function assertOwnSchedule(scheduleId: string, userId: string): Promise<void> {
-    const { rowCount } = await db.query("SELECT 1 FROM schedules WHERE id = $1 AND user_id = $2", [
-      scheduleId,
-      userId,
-    ]);
-    if (!rowCount) throw badRequest("invalid_schedule", "Schedule not found");
-  }
+  if (input.scheduleId && teamId)
+    throw badRequest("schedule_on_team_event", "Team hosts use their default schedule");
+  if (input.scheduleId) await assertOwnSchedule(db, input.scheduleId, user.id);
+  await assertMeetingProvider(
+    db,
+    config,
+    input,
+    teamId ? (input.hosts ?? []).map((h) => h.userId) : [user.id],
+  );
+
+  const placeholders = Array.from({ length: COLUMN_COUNT + 4 }, (_, i) => `$${i + 1}`).join(", ");
+  const id = await withTx(db, async (tx) => {
+    // New events go to the end of their owner's list unless placed explicitly.
+    const next = await tx.query<{ pos: number }>(
+      "SELECT COALESCE(max(position) + 1, 0) AS pos FROM event_types WHERE (user_id = $1 AND $2::uuid IS NULL) OR team_id = $2",
+      [user.id, teamId],
+    );
+    const { rows } = await tx
+      .query<{ id: string }>(
+        `INSERT INTO event_types (${COLUMNS}, user_id, team_id, scheduling_type, schedule_id) VALUES (${placeholders}) RETURNING id`,
+        [
+          ...columnsFrom(input, input.position ?? next.rows[0]?.pos ?? 0),
+          teamId ? null : user.id,
+          teamId,
+          teamId ? input.schedulingType : "personal",
+          input.scheduleId ?? null,
+        ],
+      )
+      .catch(translate);
+    const eventTypeId = rows[0]?.id as string;
+    if (teamId)
+      await writeHosts(tx, eventTypeId, teamId, input.schedulingType as string, input.hosts ?? []);
+    await audit(
+      tx,
+      actor,
+      "event_type.create",
+      { type: "event_type", id: eventTypeId },
+      { slug: input.slug, teamId },
+    );
+    return eventTypeId;
+  });
+  return loadEventType(db, id);
+}
+
+/** `change` sees the event type as it is now. The lock keeps changes at the same time apart. */
+export async function updateEventType(
+  { db, config }: Deps,
+  actor: Actor,
+  id: string,
+  change: (current: EventType) => EventTypeInput,
+): Promise<EventType> {
+  const { user } = actor;
+  return withTx(db, async (tx) => {
+    await tx.query("SELECT 1 FROM event_types WHERE id = $1 FOR NO KEY UPDATE", [id]);
+    const current = await loadEventType(tx, id);
+    await assertCanEditEvent(tx, current, user);
+    const input = change(current);
+    validate(input);
+    if ((input.teamId ?? current.teamId) !== current.teamId)
+      throw badRequest("team_immutable", "An event cannot move between owners");
+    const type = current.teamId ? (input.schedulingType ?? current.schedulingType) : "personal";
+    if (current.teamId && type === "personal")
+      throw badRequest("invalid_scheduling_type", "Team events are collective or round_robin");
+    if (input.scheduleId && current.teamId)
+      throw badRequest("schedule_on_team_event", "Team hosts use their default schedule");
+    if (input.scheduleId) await assertOwnSchedule(tx, input.scheduleId, user.id);
+    await assertMeetingProvider(
+      tx,
+      config,
+      input,
+      current.teamId
+        ? (input.hosts?.map((h) => h.userId) ?? current.hosts.map((h) => h.user.id))
+        : [user.id],
+    );
+
+    const sets = COLUMNS.split(",")
+      .map((c, i) => `${c.trim()} = $${i + 1}`)
+      .join(", ");
+    await tx
+      .query(
+        `UPDATE event_types SET ${sets}, scheduling_type = $${COLUMN_COUNT + 1}, schedule_id = $${COLUMN_COUNT + 2}, updated_at = now()
+        WHERE id = $${COLUMN_COUNT + 3}`,
+        [
+          ...columnsFrom(input, input.position ?? current.position),
+          type,
+          input.scheduleId ?? null,
+          current.id,
+        ],
+      )
+      .catch(translate);
+    if (current.teamId) {
+      const hosts =
+        input.hosts ??
+        current.hosts.map((h) => ({
+          userId: h.user.id,
+          role: h.role as "fixed" | "pooled",
+          priority: h.priority,
+          weight: h.weight,
+        }));
+      await writeHosts(tx, current.id, current.teamId, type, hosts);
+    }
+    await audit(tx, actor, "event_type.update", { type: "event_type", id: current.id });
+    return loadEventType(tx, current.id);
+  });
+}
+
+/** Bookings that were made with it stay. */
+export async function deleteEventType(db: Db, actor: Actor, id: string): Promise<void> {
+  const { user } = actor;
+  const current = await loadEventType(db, id);
+  await assertCanEditEvent(db, current, user);
+  await db.query("DELETE FROM event_types WHERE id = $1", [current.id]);
+  await audit(
+    db,
+    actor,
+    "event_type.delete",
+    { type: "event_type", id: current.id },
+    { slug: current.slug },
+  );
+}
+
+export async function eventTypeRoutes(app: TypedApp, deps: AppDeps): Promise<void> {
+  const { db } = deps;
 
   app.get(
     "/api/event-types",
@@ -218,69 +375,7 @@ export async function eventTypeRoutes(app: TypedApp, { db, config }: AppDeps): P
     "/api/event-types",
     { schema: { body: EventTypeInput, response: { 201: EventType } } },
     async (req, reply) => {
-      const user = requireUser(req);
-      const input = req.body;
-      validate(input);
-      const teamId = input.teamId ?? null;
-      if (teamId) {
-        await requireTeamManager(db, teamId, user);
-        if (input.schedulingType !== "collective" && input.schedulingType !== "round_robin") {
-          throw badRequest("invalid_scheduling_type", "Team events are collective or round_robin");
-        }
-      } else if (input.schedulingType && input.schedulingType !== "personal") {
-        throw badRequest(
-          "invalid_scheduling_type",
-          "Collective and round-robin events belong to a team",
-        );
-      }
-      if (input.scheduleId && teamId)
-        throw badRequest("schedule_on_team_event", "Team hosts use their default schedule");
-      if (input.scheduleId) await assertOwnSchedule(input.scheduleId, user.id);
-      await assertMeetingProvider(
-        input,
-        teamId ? (input.hosts ?? []).map((h) => h.userId) : [user.id],
-      );
-
-      const placeholders = Array.from({ length: COLUMN_COUNT + 4 }, (_, i) => `$${i + 1}`).join(
-        ", ",
-      );
-      const id = await withTx(db, async (tx) => {
-        // New events go to the end of their owner's list unless placed explicitly.
-        const next = await tx.query<{ pos: number }>(
-          "SELECT COALESCE(max(position) + 1, 0) AS pos FROM event_types WHERE (user_id = $1 AND $2::uuid IS NULL) OR team_id = $2",
-          [user.id, teamId],
-        );
-        const { rows } = await tx
-          .query<{ id: string }>(
-            `INSERT INTO event_types (${COLUMNS}, user_id, team_id, scheduling_type, schedule_id) VALUES (${placeholders}) RETURNING id`,
-            [
-              ...columnsFrom(input, input.position ?? next.rows[0]?.pos ?? 0),
-              teamId ? null : user.id,
-              teamId,
-              teamId ? input.schedulingType : "personal",
-              input.scheduleId ?? null,
-            ],
-          )
-          .catch(translate);
-        const eventTypeId = rows[0]?.id as string;
-        if (teamId)
-          await writeHosts(
-            tx,
-            eventTypeId,
-            teamId,
-            input.schedulingType as string,
-            input.hosts ?? [],
-          );
-        await audit(
-          tx,
-          req,
-          "event_type.create",
-          { type: "event_type", id: eventTypeId },
-          { slug: input.slug, teamId },
-        );
-        return eventTypeId;
-      });
-      return reply.code(201).send(await loadEventType(db, id));
+      return reply.code(201).send(await createEventType(deps, actorOf(req), req.body));
     },
   );
 
@@ -296,56 +391,7 @@ export async function eventTypeRoutes(app: TypedApp, { db, config }: AppDeps): P
     "/api/event-types/:id",
     { schema: { params: Params, body: EventTypeInput, response: { 200: EventType } } },
     async (req) => {
-      const user = requireUser(req);
-      const current = await loadEventType(db, req.params.id);
-      await assertCanEditEvent(db, current, user);
-      const input = req.body;
-      validate(input);
-      if ((input.teamId ?? current.teamId) !== current.teamId)
-        throw badRequest("team_immutable", "An event cannot move between owners");
-      const type = current.teamId ? (input.schedulingType ?? current.schedulingType) : "personal";
-      if (current.teamId && type === "personal")
-        throw badRequest("invalid_scheduling_type", "Team events are collective or round_robin");
-      if (input.scheduleId && current.teamId)
-        throw badRequest("schedule_on_team_event", "Team hosts use their default schedule");
-      if (input.scheduleId) await assertOwnSchedule(input.scheduleId, user.id);
-      await assertMeetingProvider(
-        input,
-        current.teamId
-          ? (input.hosts?.map((h) => h.userId) ?? current.hosts.map((h) => h.user.id))
-          : [user.id],
-      );
-
-      const sets = COLUMNS.split(",")
-        .map((c, i) => `${c.trim()} = $${i + 1}`)
-        .join(", ");
-      await withTx(db, async (tx) => {
-        await tx
-          .query(
-            `UPDATE event_types SET ${sets}, scheduling_type = $${COLUMN_COUNT + 1}, schedule_id = $${COLUMN_COUNT + 2}, updated_at = now()
-            WHERE id = $${COLUMN_COUNT + 3}`,
-            [
-              ...columnsFrom(input, input.position ?? current.position),
-              type,
-              input.scheduleId ?? null,
-              current.id,
-            ],
-          )
-          .catch(translate);
-        if (current.teamId) {
-          const hosts =
-            input.hosts ??
-            current.hosts.map((h) => ({
-              userId: h.user.id,
-              role: h.role as "fixed" | "pooled",
-              priority: h.priority,
-              weight: h.weight,
-            }));
-          await writeHosts(tx, current.id, current.teamId, type, hosts);
-        }
-        await audit(tx, req, "event_type.update", { type: "event_type", id: current.id });
-      });
-      return loadEventType(db, current.id);
+      return updateEventType(deps, actorOf(req), req.params.id, () => req.body);
     },
   );
 
@@ -412,17 +458,7 @@ export async function eventTypeRoutes(app: TypedApp, { db, config }: AppDeps): P
   );
 
   app.delete("/api/event-types/:id", { schema: { params: Params } }, async (req, reply) => {
-    const user = requireUser(req);
-    const current = await loadEventType(db, req.params.id);
-    await assertCanEditEvent(db, current, user);
-    await db.query("DELETE FROM event_types WHERE id = $1", [current.id]);
-    await audit(
-      db,
-      req,
-      "event_type.delete",
-      { type: "event_type", id: current.id },
-      { slug: current.slug },
-    );
+    await deleteEventType(db, actorOf(req), req.params.id);
     return reply.code(204).send();
   });
 }

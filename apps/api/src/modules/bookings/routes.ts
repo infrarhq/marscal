@@ -48,6 +48,12 @@ export interface BookingQuery {
   teamId?: string;
   q?: string;
   limit?: number;
+  eventTypeId?: string;
+  /** Bookings that start from this moment on, and before the other one. */
+  from?: Date;
+  before?: Date;
+  /** The last booking of the page before this one. */
+  after?: { startAt: Date; uid: string };
 }
 
 /**
@@ -70,8 +76,23 @@ export async function listBookings(
         AND ($3::text IS NULL OR b.title ILIKE '%' || $3 || '%'
              OR EXISTS (SELECT 1 FROM booking_attendees a WHERE a.booking_id = b.id AND (a.name ILIKE '%' || $3 || '%' OR a.email ILIKE '%' || $3 || '%')))
         AND ${FILTERS[scope]}
-      ORDER BY b.start_at ${order} LIMIT $4`,
-    [user.id, query.teamId ?? null, query.q?.trim() || null, query.limit ?? 200, user.isAdmin],
+        AND ($6::uuid IS NULL OR b.event_type_id = $6)
+        AND ($7::timestamptz IS NULL OR b.start_at >= $7)
+        AND ($8::timestamptz IS NULL OR b.start_at < $8)
+        AND ($9::timestamptz IS NULL OR (b.start_at, b.uid) ${order === "ASC" ? ">" : "<"} ($9, $10::text))
+      ORDER BY b.start_at ${order}, b.uid ${order} LIMIT $4`,
+    [
+      user.id,
+      query.teamId ?? null,
+      query.q?.trim() || null,
+      query.limit ?? 200,
+      user.isAdmin,
+      query.eventTypeId ?? null,
+      query.from ?? null,
+      query.before ?? null,
+      query.after?.startAt ?? null,
+      query.after?.uid ?? null,
+    ],
   );
   return rows;
 }

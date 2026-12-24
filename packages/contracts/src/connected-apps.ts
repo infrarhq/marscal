@@ -2,8 +2,19 @@ import { IsoDateTime, Nullable, Uuid } from "./common.js";
 import { type Static, T } from "./typebox.js";
 
 /** What a connected app, such as Claude or ChatGPT, may do for the person who allowed it. */
-export const APP_SCOPES = ["marscal:read", "marscal:write"] as const;
-export const AppScope = T.Union([T.Literal("marscal:read"), T.Literal("marscal:write")]);
+export const APP_SCOPES = [
+  /** Profile, event types, free times and bookings. */
+  "marscal:read",
+  /** Make, approve, reject and cancel bookings. */
+  "marscal:write",
+  /** See and change event types, working hours, time away and workflows. */
+  "marscal:manage",
+] as const;
+export const AppScope = T.Union([
+  T.Literal("marscal:read"),
+  T.Literal("marscal:write"),
+  T.Literal("marscal:manage"),
+]);
 export type AppScope = Static<typeof AppScope>;
 
 const Param = (maxLength: number) => T.Optional(T.String({ maxLength }));
@@ -40,8 +51,9 @@ export const AuthorizationDecision = T.Object(
   {
     request: T.Composite([AuthorizationQuery], { additionalProperties: false }),
     approve: T.Boolean(),
-    /** False allows the app to read only, even when it asked for more. */
+    /** The app gets these only when it asked for them and the person allows them. */
     write: T.Boolean(),
+    manage: T.Optional(T.Boolean()),
   },
   { additionalProperties: false },
 );

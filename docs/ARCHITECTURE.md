@@ -332,9 +332,11 @@ local allowance and expiry. A checkout redirect is only a cue to refresh Billing
 ## Connected apps
 
 `/mcp` is a stateless MCP endpoint over HTTP. It has no session store, so any replica can answer.
-`mcp/tools.ts` lists the tools. They call the same functions as the REST routes, with the same
-checks for the person. Changes go through `BookingService`, so emails and calendar writes stay in
-the outbox.
+`mcp/tools.ts` lists the tools and `mcp/setup-tools.ts` holds those for event types, working hours,
+time away and workflows. They call the same functions as the REST routes, with the same checks for
+the person. Booking changes go through `BookingService`, so emails and calendar writes stay in the
+outbox. A tool changes only the settings it names: the update functions lock the row and give the
+current values to their caller, so two calls at the same time do not undo each other.
 
 Marscal is the OAuth 2.1 authorization server for this endpoint alone:
 
@@ -349,6 +351,9 @@ Marscal is the OAuth 2.1 authorization server for this endpoint alone:
   works for a minute, for answers that got lost.
 - These tokens work at `/mcp` and nowhere else. Sessions and API keys do not work there.
 - Consent needs a browser session. An API key cannot connect an app.
+- There are three scopes. `marscal:read` is always part of a connection. `marscal:write` changes
+  bookings. `marscal:manage` sees and changes the setup, and its switch starts off. A tool that needs
+  a missing scope answers `insufficient_scope`, so the app can offer to connect again.
 - An app on the person's own computer takes its answer in a second tab. The consent page waits until
   the code has been used, closes that tab and says that the app is connected. If the browser blocks
   the tab, the page itself goes to the app as usual.
@@ -357,7 +362,8 @@ Guests write part of what the tools return. Lists leave their notes out. The det
 the reason a guest gave for cancelling, under `writtenByGuests`, and the instructions tell the app
 not to follow them. That lowers the risk of injected instructions but cannot remove it. The limits
 are the ones above: the rights of the person, the scopes they allowed, 60 changes in an hour and the
-audit log.
+audit log. Two settings that could send guest data or guests themselves elsewhere are not offered to
+apps: workflows to a fixed address and the page after a booking.
 
 ## Shared service
 
