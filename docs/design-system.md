@@ -790,5 +790,5 @@ the lowercase tag "optional". Add new glyphs to the set instead of inline SVG.
 
 `<Wordmark size={24} />` is the approved logo (symbol plus outlined wordmark).
 Never redraw the mark or retype the wordmark, never recolour it. The terracotta
-and crater colours belong to the artwork only. `.brand-bar` is the infrared
+colour belongs to the artwork only. `.brand-bar` is the infrared
 hairline for brand moments.

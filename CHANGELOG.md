@@ -6,10 +6,12 @@ contain breaking changes.
 
 ## [Unreleased]
 
-- The feedback button appears only when the server has a key to forward reports.
-- The self-hosted package accepts `MARSCAL_VIDEO_URL_TEMPLATE` in `.env`, and its guide starts
-  from the published image.
-- Pages answer `HEAD` requests like `GET`, so uptime monitors no longer see a 404.
+## [0.1.3] - 2026-12-24
+
+### Changed
+
+- New logo: the Mars disk split by its fault, with a lowercase wordmark drawn from Space Grotesk,
+  an open source font.
 
 ## [0.1.2] - 2026-12-24
 
@@ -45,6 +47,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.1.3]: https://github.com/infrarhq/marscal/releases/tag/v0.1.3
 [0.1.2]: https://github.com/infrarhq/marscal/releases/tag/v0.1.2
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
 [0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0

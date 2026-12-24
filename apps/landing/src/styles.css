@@ -326,7 +326,7 @@ code {
 .lockup {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   flex-shrink: 0;
   text-decoration: none;
   color: var(--text);
@@ -338,11 +338,12 @@ code {
 }
 .lockup-name {
   display: block;
-  width: 119px;
-  height: 16px;
+  width: 97px;
+  height: 22.2px;
+  margin-bottom: 2px;
   background: currentColor;
-  mask: url("./brand/wordmark.svg") no-repeat center / contain;
-  -webkit-mask: url("./brand/wordmark.svg") no-repeat center / contain;
+  mask: url("./brand/wordmark.svg?v=20261224") no-repeat center / contain;
+  -webkit-mask: url("./brand/wordmark.svg?v=20261224") no-repeat center / contain;
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────── */
