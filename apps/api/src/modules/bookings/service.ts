@@ -1136,8 +1136,7 @@ export class BookingService {
       if (
         b.status !== "accepted" ||
         b.start_at.getTime() <= Date.now() ||
-        !["video", "link", "google_meet", "microsoft_teams"].includes(b.location.kind) ||
-        !b.location.value
+        !["video", "link", "google_meet", "microsoft_teams"].includes(b.location.kind)
       )
         throw conflict(
           "link_unavailable",

@@ -27,6 +27,9 @@ contain breaking changes.
 
 ### Fixed
 
+- When Google Meet or Microsoft Teams takes too long to create a link, guests now get their
+  confirmation without it instead of none. The host is told, can add another link, and Marscal sends
+  the missing one as soon as it exists.
 - Calendars: Google accounts with more than 100 calendars were read in part, and more than 50 checked
   calendars were not checked at all. Long lists from Microsoft are read to the end too.
 - Calendars: when Google or Microsoft is not available, the page says why and what to do instead of

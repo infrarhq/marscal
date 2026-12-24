@@ -253,6 +253,15 @@ export function bookingEmails(
     };
   };
 
+  const sentences = (...parts: (string | undefined | false)[]) =>
+    parts.filter(Boolean).join(" ") || undefined;
+
+  const provider = { google_meet: "Google Meet", microsoft_teams: "Microsoft Teams" }[
+    b.location.kind as string
+  ];
+  // The provider did not answer in time: nobody should look for a link that is not there.
+  const linkIsLate = b.status === "accepted" && provider !== undefined && !b.location.value;
+
   const toAttendee = (
     a: AttendeeDetails,
     subject: MessageKey,
@@ -301,7 +310,7 @@ export function bookingEmails(
         attendee: a.name,
         inviter: a.addedByName ?? organizer?.name ?? "",
       }),
-      intro: opts.intro,
+      intro: sentences(opts.intro, linkIsLate && t("link_late_guest")),
       rows: [...detailRows(b, a, [a]), ...reasonRow()],
       ticket: ticket(
         a,
@@ -371,7 +380,10 @@ export function bookingEmails(
           attendee: subjectAttendee?.name ?? "",
           host: organizer?.name ?? "",
         }),
-        intro: opts.intro?.(!!ics),
+        intro: sentences(
+          opts.intro?.(!!ics),
+          linkIsLate && t("link_late_host", { provider: provider ?? "" }),
+        ),
         rows: [
           ...detailRows(b, h, attendees),
           ...(subjectAttendee
@@ -411,9 +423,6 @@ export function bookingEmails(
       });
     }
   };
-
-  const sentences = (...parts: (string | undefined | false)[]) =>
-    parts.filter(Boolean).join(" ") || undefined;
 
   switch (event.type) {
     case "created": {

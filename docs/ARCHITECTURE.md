@@ -144,7 +144,9 @@ Google Meet and Microsoft Teams conferences are created from the booking outbox
 before confirmation emails are composed. The organiser's native calendar event
 is retained as an `is_conference` booking reference so ordinary mirror refreshes
 do not recreate rooms. Pending provider generation persists its reference and
-retries. Google uses a deterministic event/request ID; Microsoft uses a stable
+retries. After four attempts, about seven minutes, the emails go out without the
+link and tell the host; `booking.late_link` keeps trying and sends the link to
+everybody when it exists. Google uses a deterministic event/request ID; Microsoft uses a stable
 transaction ID. Cancellation removes the native calendar event.
 
 An organiser can request a replacement link for one upcoming, accepted online

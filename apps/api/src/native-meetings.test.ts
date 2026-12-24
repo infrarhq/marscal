@@ -200,6 +200,56 @@ describe.skipIf(!dbUp)("conference creation through the booking outbox", () => {
     await h.drain();
     expect(deleted).toHaveLength(1);
   });
+  it("confirms without the link when the provider takes too long and sends it later", async () => {
+    const e = await host("POST", "/api/event-types", {
+      slug: "late-room",
+      title: "Late room",
+      durationMinutes: 30,
+      minimumNoticeMinutes: 0,
+      location: { kind: "google_meet" },
+    });
+    pending = true;
+    const b = await guest("POST", "/api/public/bookings", {
+      eventTypeId: e.body.id,
+      start: `${upcomingMonday()}T11:00:00Z`,
+      attendee: { name: "Late", email: "late@example.com", timezone: "UTC" },
+    });
+    expect(b.status).toBe(201);
+    const toGuest = () => h.mailer.sent.filter((m) => m.to === "late@example.com");
+    const runDue = async (kind: string) => {
+      await h.db.query(
+        "UPDATE jobs SET run_at = now() WHERE kind = $1 AND done_at IS NULL AND failed_at IS NULL",
+        [kind],
+      );
+      await h.drain();
+    };
+    await h.drain();
+    for (let i = 0; i < 2; i++) await runDue("booking.event");
+    expect(toGuest()).toHaveLength(0);
+    await runDue("booking.event");
+    expect(toGuest()).toHaveLength(1);
+    expect(toGuest()[0]?.html).toContain("The meeting link follows in another email.");
+    expect(
+      h.mailer.sent.some((m) =>
+        m.html.includes("Google Meet has not created the meeting link yet"),
+      ),
+    ).toBe(true);
+
+    await runDue("booking.late_link");
+    expect(toGuest()).toHaveLength(1);
+    pending = false;
+    await runDue("booking.late_link");
+    expect(toGuest()).toHaveLength(2);
+    expect(toGuest()[1]?.html).toContain("https://meet.google.com/test-room");
+    await runDue("booking.late_link");
+    expect(toGuest()).toHaveLength(2);
+    // The organiser's calendar holds one event for the booking, the one with the room.
+    const refs = await h.db.query(
+      "SELECT r.is_conference FROM booking_references r JOIN bookings b ON b.id = r.booking_id WHERE b.uid = $1",
+      [b.body.uid],
+    );
+    expect(refs.rows).toEqual([{ is_conference: true }]);
+  });
   it("persists a pending conference reference and retries it before sending confirmations", async () => {
     const e = await host("POST", "/api/event-types", {
       slug: "pending-room",

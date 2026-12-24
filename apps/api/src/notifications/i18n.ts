@@ -32,9 +32,12 @@ export const MESSAGES = {
   seat_cancelled_heading: "{attendee} cancelled their place",
   seat_cancelled_body: "The meeting goes ahead for everyone else.",
   link_subject: "New meeting link for {title}",
-  link_heading: "Your meeting link has changed",
+  link_heading: "Your new meeting link",
   link_body:
     "The date and time are the same. Use the new link below. The updated calendar invite is attached.",
+  link_late_guest: "The meeting link follows in another email.",
+  link_late_host:
+    "{provider} has not created the meeting link yet. Marscal keeps trying and sends it to everyone. You can also add a link yourself in Bookings.",
   rescheduled_subject: "Rescheduled: {title}",
   rescheduled_heading: "The meeting has a new time",
   rescheduled_body: "The updated invite is attached, so your calendar moves the meeting for you.",

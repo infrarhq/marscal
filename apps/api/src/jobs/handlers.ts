@@ -8,15 +8,15 @@ import { reminderGroup, runWorkflow, scheduleWorkflows } from "../automation/wor
 import type { CalendarService } from "../calendars/service.js";
 import { cloudAccess, loadCloudState, requireEmailAllowance } from "../cloud.js";
 import type { Config } from "../config.js";
-import { type Db, withTx } from "../db/pool.js";
+import { type Db, type Queryable, withTx } from "../db/pool.js";
 import type { SecretBox } from "../lib/secretbox.js";
 import type { BookingEvent } from "../modules/bookings/notifier.js";
 import type { MeetingLinkJob } from "../modules/bookings/service.js";
-import { loadBookingDetails } from "../notifications/booking-details.js";
+import { type BookingDetails, loadBookingDetails } from "../notifications/booking-details.js";
 import { bookingEmails } from "../notifications/booking-emails.js";
 import type { EmailContext } from "../notifications/email-layout.js";
 import type { Mailer, MailMessage } from "../notifications/mailer.js";
-import { cancelGroup, enqueue, type JobWorker } from "./queue.js";
+import { cancelGroup, enqueue, type JobContext, type JobWorker } from "./queue.js";
 
 export interface HandlerDeps {
   config?: Pick<Config, "cloud" | "allowPrivateWebhooks">;
@@ -42,19 +42,45 @@ const WEBHOOK_EVENT: Record<BookingEvent["type"], string> = {
   attendee_removed: "booking.attendee_removed",
 };
 
+/** After about seven minutes the guest hears about the booking, with or without a link. */
+const ATTEMPTS_WITH_LINK = 4;
+const LATE_LINK_AFTER_MS = 10 * 60_000;
+
 /**
  * Fans a committed booking event out into independent, retryable jobs:
  * one per email, calendar write, webhook delivery and workflow run. The
  * fan-out itself is one transaction, so a retry never duplicates work.
  */
-async function dispatchBookingEvent(deps: HandlerDeps, event: BookingEvent): Promise<void> {
-  await deps.calendars.ensureMeeting(event.bookingId);
+async function dispatchBookingEvent(
+  deps: HandlerDeps,
+  event: BookingEvent,
+  { attempt, log }: JobContext,
+): Promise<void> {
+  let linkIsLate = false;
+  try {
+    await deps.calendars.ensureMeeting(event.bookingId);
+  } catch (err) {
+    if (attempt < ATTEMPTS_WITH_LINK) throw err;
+    log.warn({ err, bookingId: event.bookingId }, "booking confirmed without its meeting link");
+    linkIsLate = true;
+  }
   const b = await loadBookingDetails(deps.db, event.bookingId);
   if (!b) return;
   const messages = bookingEmails(deps.email, event, b);
 
   await withTx(deps.db, async (tx) => {
     for (const m of messages) await enqueue(tx, "email.send", m, { maxAttempts: 6 });
+    if (linkIsLate) {
+      // One for each booking, however many of its events went out without the link.
+      const groupKey = `late-link:${b.id}`;
+      await cancelGroup(tx, groupKey);
+      await enqueue(
+        tx,
+        "booking.late_link",
+        { bookingId: b.id },
+        { runAt: new Date(Date.now() + LATE_LINK_AFTER_MS), groupKey },
+      );
+    }
 
     switch (event.type) {
       case "created":
@@ -121,22 +147,44 @@ interface LinkEmail {
   attendeeId: string | null;
 }
 
+/** Everybody who knows about the booking gets its new link, and so do the calendars. */
+async function announceLink(deps: HandlerDeps, tx: Queryable, b: BookingDetails): Promise<void> {
+  await enqueue(tx, "calendar.sync", { bookingId: b.id, action: "upsert" });
+  const guests = new Map(b.attendees.filter((a) => !a.cancelledAt).map((a) => [a.email, a.id]));
+  for (const message of bookingEmails(deps.email, { type: "meeting_link_changed" }, b)) {
+    const mail: LinkEmail = {
+      message,
+      bookingId: b.id,
+      link: b.location.value,
+      attendeeId: guests.get(message.to) ?? null,
+    };
+    await enqueue(tx, "booking.link_email", mail, { maxAttempts: 6 });
+  }
+}
+
+/** Sends the link that was missing from the confirmation, whichever job created it. */
+async function sendLateLink(deps: HandlerDeps, bookingId: string): Promise<void> {
+  await deps.calendars.ensureMeeting(bookingId);
+  await withTx(deps.db, async (tx) => {
+    // A host who added another link in the meantime has already told everybody.
+    const { rowCount } = await tx.query(
+      `UPDATE bookings SET ical_sequence = ical_sequence + 1, updated_at = now()
+        WHERE id = $1 AND status = 'accepted' AND end_at > now()
+          AND location->>'kind' IN ('google_meet', 'microsoft_teams')
+          AND location->>'value' <> ''`,
+      [bookingId],
+    );
+    const b = rowCount ? await loadBookingDetails(tx, bookingId) : undefined;
+    if (b) await announceLink(deps, tx, b);
+  });
+}
+
 async function changeMeetingLink(deps: HandlerDeps, change: MeetingLinkJob) {
   const ready = await withTx(deps.db, async (tx) => {
     const b = await deps.calendars.replaceMeetingLink(tx, change);
     if (b === "pending") return false;
     if (!b) return true;
-    await enqueue(tx, "calendar.sync", { bookingId: b.id, action: "upsert" });
-    const guests = new Map(b.attendees.filter((a) => !a.cancelledAt).map((a) => [a.email, a.id]));
-    for (const message of bookingEmails(deps.email, { type: "meeting_link_changed" }, b)) {
-      const mail: LinkEmail = {
-        message,
-        bookingId: b.id,
-        link: b.location.value,
-        attendeeId: guests.get(message.to) ?? null,
-      };
-      await enqueue(tx, "booking.link_email", mail, { maxAttempts: 6 });
-    }
+    await announceLink(deps, tx, b);
     return true;
   });
   // Commit a pending provider reference before the worker schedules its retry.
@@ -172,7 +220,12 @@ export function registerHandlers(worker: JobWorker, deps: HandlerDeps): void {
       await deps.mailer.send(message);
     },
   );
-  worker.register("booking.event", (event: BookingEvent) => dispatchBookingEvent(deps, event));
+  worker.register("booking.event", (event: BookingEvent, ctx) =>
+    dispatchBookingEvent(deps, event, ctx),
+  );
+  worker.register("booking.late_link", ({ bookingId }: { bookingId: string }) =>
+    sendLateLink(deps, bookingId),
+  );
   worker.register("email.send", async (m: MailMessage) => {
     if (deps.config) await requireEmailAllowance(deps.db, deps.config);
     await deps.mailer.send(m);

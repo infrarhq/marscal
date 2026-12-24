@@ -48,10 +48,13 @@ export class RetryLater extends Error {
   }
 }
 
-export type JobHandler<P = unknown> = (
-  payload: P,
-  ctx: { attempt: number; lastAttempt: boolean; log: FastifyBaseLogger },
-) => Promise<void>;
+export interface JobContext {
+  /** The first one is 1. */
+  attempt: number;
+  lastAttempt: boolean;
+  log: FastifyBaseLogger;
+}
+export type JobHandler<P = unknown> = (payload: P, ctx: JobContext) => Promise<void>;
 
 /** Shared service: how many workspaces a worker serves together, and for how long each. */
 const WORKSPACES_AT_ONCE = 5;
