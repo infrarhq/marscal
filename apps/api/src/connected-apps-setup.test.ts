@@ -74,6 +74,59 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
     expect(res.text).toContain("cannot change bookings");
   });
 
+  it("follows the person who changes what an app may do", async () => {
+    const session = await h.login({ subject: "4", email: "ada@example.com", name: "Ada" });
+    const ada = client(h, session);
+    const app = await connected(session, { write: true, manage: false });
+    const [before] = (await ada("GET", "/api/connected-apps")).body.apps;
+    const url = `/api/connected-apps/${before.id}`;
+
+    // The same token gets the setup at once, and loses the bookings.
+    const changed = await ada("PATCH", url, { write: false, manage: true });
+    expect(changed.status).toBe(200);
+    expect(changed.body).toEqual({
+      ...before,
+      lastUsedAt: null,
+      scopes: ["marscal:read", "marscal:manage"],
+    });
+    await ok("list_schedules", {}, app);
+    expect(await refused("cancel_booking", { uid: "any" }, app)).toContain("Connected apps");
+
+    expect((await ada("PATCH", url, { write: false, manage: false })).status).toBe(200);
+    await ok("get_me", {}, app);
+    await refused("list_schedules", {}, app);
+    expect((await ada("GET", "/api/connected-apps")).body.apps[0].scopes).toEqual(["marscal:read"]);
+
+    const trace = await h.db.query(
+      "SELECT data FROM audit_log WHERE action = 'connected_app.update' ORDER BY id",
+    );
+    expect(trace.rows.map((r) => r.data)).toEqual([
+      { name: "Claude", scopes: ["marscal:read", "marscal:manage"] },
+      { name: "Claude", scopes: ["marscal:read"] },
+    ]);
+  });
+
+  it("lets only the person at the screen change what an app may do", async () => {
+    const session = await h.login({ subject: "5", email: "ben@example.com", name: "Ben" });
+    const ben = client(h, session);
+    const app = await connected(session, { write: false, manage: false });
+    const { id } = (await ben("GET", "/api/connected-apps")).body.apps[0];
+    const url = `/api/connected-apps/${id}`;
+    const all = { write: true, manage: true };
+
+    expect((await client(h, otherSession)("PATCH", url, all)).status).toBe(404);
+    expect((await client(h)("PATCH", url, all)).status).toBe(401);
+    expect((await ben("PATCH", url, { write: true })).status).toBe(400);
+    expect((await ben("PATCH", url, { ...all, scopes: ["marscal:read"] })).status).toBe(400);
+    const key = (await ben("POST", "/api/api-keys", { name: "Script" })).body.key;
+    const withHeader = (authorization: string) =>
+      h.app.inject({ method: "PATCH", url, headers: { authorization }, payload: all });
+    expect((await withHeader(`Bearer ${key}`)).statusCode).toBe(403);
+    // An app cannot give itself more.
+    expect((await withHeader(`Bearer ${app}`)).statusCode).toBe(401);
+    expect((await ben("GET", "/api/connected-apps")).body.apps[0].scopes).toEqual(["marscal:read"]);
+  });
+
   it("creates, reads, changes and deletes an event type", async () => {
     const made = await ok("create_event_type", {
       title: "Première interview",

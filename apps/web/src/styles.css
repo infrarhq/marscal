@@ -2702,6 +2702,15 @@ body:has(.app) .save-capsule {
   width: auto;
   max-width: none;
 }
+/* In the top layer: `Popover` sets its place in the window. */
+.mc-popover.float {
+  position: fixed;
+  inset: auto;
+  height: auto;
+  margin: 0;
+  color: var(--text);
+  overflow: visible;
+}
 .mc-popover.up {
   top: auto;
   bottom: calc(100% + 6px);

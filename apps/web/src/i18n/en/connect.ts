@@ -74,6 +74,10 @@ export default {
   "apps.access.all": "Bookings and setup",
   "apps.neverUsed": "Never used",
   "apps.actionsFor": "Actions for {name}",
+  "apps.changeAccess": "Change access",
+  "apps.accessTitle": "What {name} may do",
+  "apps.accessHint": "This applies at once. You do not need to connect the app again.",
+  "apps.accessSaved": "Access changed",
   "apps.disconnect": "Disconnect",
   "apps.disconnectTitle": "Disconnect {name}?",
   "apps.disconnectBody": "It can no longer see or change anything in Marscal.",
@@ -88,6 +92,7 @@ export default {
   "admin.settings.allowConnectedAppsHint":
     "Connected apps receive the bookings and guest details their member can see. Turning this off stops every connection at once.",
   "admin.audit.action.connected_app.create": "Connected an app",
+  "admin.audit.action.connected_app.update": "Changed what an app may do",
   "admin.audit.action.connected_app.delete": "Disconnected an app",
   "admin.audit.action.connected_app.booking_create": "Booked through an app",
   "admin.audit.action.connected_app.booking_confirm": "Approved a booking through an app",

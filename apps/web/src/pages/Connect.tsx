@@ -2,6 +2,7 @@ import type { AuthorizationQuery } from "@marscal/contracts";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../api";
+import { AppAccess } from "../components/apps/AppAccess";
 import { Icon } from "../components/icons";
 import {
   Alert,
@@ -10,7 +11,6 @@ import {
   ErrorNote,
   Skeleton,
   Spinner,
-  ToggleRow,
   useAction,
   useLoad,
   Wordmark,
@@ -80,9 +80,8 @@ export function ConnectPage() {
     async () => (gated ? undefined : api.authorization(request)),
     [request, gated],
   );
-  const [write, setWrite] = useState(true);
-  // Off until the person wants it: it decides what every guest can book.
-  const [manage, setManage] = useState(false);
+  // The setup stays off until the person wants it: it decides what every guest can book.
+  const [access, setAccess] = useState({ write: true, manage: false });
   const [leaving, setLeaving] = useState(false);
   const [ending, setEnding] = useState<"waiting" | "done" | "late">();
   const decision = useAction();
@@ -109,7 +108,7 @@ export function ConnectPage() {
     const local = approve && consent?.returnHost === null;
     const tab = local ? window.open(TAB_PAGE, "_blank") : null;
     const result = await decision.run(() =>
-      api.decideAuthorization({ request, approve, write, manage }),
+      api.decideAuthorization({ request, approve, ...access }),
     );
     if (tab && result?.id && (await ready(tab).catch(() => false))) {
       tab.location.replace(result.url);
@@ -223,30 +222,13 @@ export function ConnectPage() {
               )}
             </div>
 
-            <div className="connect-scopes">
-              <div className="connect-scope">
-                <span className="strong">{t("connect.read")}</span>
-                <span className="muted small">{t("connect.readHint")}</span>
-              </div>
-              {consent.scopes.includes("marscal:write") && (
-                <ToggleRow
-                  title={t("connect.write")}
-                  description={t("connect.writeHint", { name: consent.name })}
-                  checked={write}
-                  onChange={setWrite}
-                  disabled={busy}
-                />
-              )}
-              {consent.scopes.includes("marscal:manage") && (
-                <ToggleRow
-                  title={t("connect.manageSetup")}
-                  description={t("connect.manageSetupHint")}
-                  checked={manage}
-                  onChange={setManage}
-                  disabled={busy}
-                />
-              )}
-            </div>
+            <AppAccess
+              name={consent.name}
+              scopes={consent.scopes}
+              value={access}
+              onChange={setAccess}
+              disabled={busy}
+            />
 
             <p className="connect-note">{t("connect.data", { name: consent.name })}</p>
             <p className="connect-note">

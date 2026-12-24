@@ -7,7 +7,9 @@ import {
   type AuthorizationQuery as AuthorizationQueryT,
   AuthorizationRequest,
   AuthorizationResult,
+  ConnectedApp,
   ConnectedApps,
+  ConnectedAppUpdate,
   Uuid,
 } from "@marscal/contracts";
 import { Type as T } from "@sinclair/typebox";
@@ -73,6 +75,13 @@ function requestedScopes(scope: string | undefined): AppScope[] {
     ? APP_SCOPES.filter((s) => s === "marscal:read" || asked.has(s))
     : [...APP_SCOPES];
 }
+
+/** What a person allows with the switches of the web app. */
+const allowedScopes = ({ write, manage }: ConnectedAppUpdate): AppScope[] => [
+  "marscal:read",
+  ...(write ? (["marscal:write"] as const) : []),
+  ...(manage ? (["marscal:manage"] as const) : []),
+];
 
 function checkRequest(config: Config, request: AuthorizationQueryT): AppScope[] {
   if (request.response_type !== "code")
@@ -268,8 +277,8 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
       try {
         const asked = checkRequest(config, request);
         if (!approve) throw new RequestRefused("access_denied", "The person did not allow it");
-        const allowed = { "marscal:read": true, "marscal:write": write, "marscal:manage": manage };
-        const scopes = asked.filter((s) => allowed[s]);
+        const allowed = allowedScopes({ write, manage });
+        const scopes = asked.filter((s) => allowed.includes(s));
         const { id, code } = await withTx(db, async (tx) => {
           const { rows } = await tx.query<{ id: string }>(
             "INSERT INTO oauth_grants (user_id, client_id, client_name, scopes) VALUES ($1, $2, $3, $4) RETURNING id",
@@ -393,9 +402,8 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
 
   // ── Settings → Connected apps ───────────────────────────────────────────
 
-  app.get("/api/connected-apps", { schema: { response: { 200: ConnectedApps } } }, async (req) => {
-    const user = requireUser(req);
-    const { rows } = await db.query<{ clientId: string }>(
+  async function list(user: SessionUser): Promise<ConnectedApp[]> {
+    const { rows } = await db.query<Omit<ConnectedApp, "host"> & { clientId: string }>(
       `SELECT g.id, g.client_name AS name, g.client_id AS "clientId", g.scopes,
               g.last_used_at AS "lastUsedAt", g.created_at AS "createdAt"
          FROM oauth_grants g
@@ -405,13 +413,47 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
         ORDER BY g.created_at DESC`,
       [user.id],
     );
-    return {
-      serverUrl: mcpUrl(config),
-      allowed: (await loadSettings(db)).allowConnectedApps,
-      // biome-ignore lint/suspicious/noExplicitAny: the row has the columns selected above.
-      apps: rows.map(({ clientId, ...row }) => ({ ...(row as any), host: clientHost(clientId) })),
-    };
-  });
+    return rows.map(({ clientId, ...row }) => ({ ...row, host: clientHost(clientId) }));
+  }
+
+  app.get("/api/connected-apps", { schema: { response: { 200: ConnectedApps } } }, async (req) => ({
+    serverUrl: mcpUrl(config),
+    allowed: (await loadSettings(db)).allowConnectedApps,
+    apps: await list(requireUser(req)),
+  }));
+
+  // The scopes are read at every call, so a change counts for the tokens the app already has.
+  app.patch(
+    "/api/connected-apps/:id",
+    {
+      schema: {
+        params: T.Object({ id: Uuid }),
+        body: ConnectedAppUpdate,
+        response: { 200: ConnectedApp },
+      },
+    },
+    async (req) => {
+      const user = await consenting(req);
+      const known = (await list(user)).find((one) => one.id === req.params.id);
+      if (!known) throw notFound("Connected app");
+      const scopes = allowedScopes(req.body);
+      await withTx(db, async (tx) => {
+        await tx.query("UPDATE oauth_grants SET scopes = $3 WHERE id = $1 AND user_id = $2", [
+          known.id,
+          user.id,
+          scopes,
+        ]);
+        await audit(
+          tx,
+          req,
+          "connected_app.update",
+          { type: "connected_app", id: known.id },
+          { name: known.name, scopes },
+        );
+      });
+      return { ...known, scopes };
+    },
+  );
 
   app.delete(
     "/api/connected-apps/:id",

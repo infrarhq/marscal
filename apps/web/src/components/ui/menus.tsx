@@ -22,6 +22,7 @@ export function Popover({
   children,
   align = "start",
   placement = "down",
+  float,
   full,
   label,
   className,
@@ -31,6 +32,11 @@ export function Popover({
   children: ReactNode;
   align?: "start" | "end";
   placement?: "down" | "up";
+  /**
+   * Opens over the page instead of inside its parent, so a card or a list that
+   * hides its overflow does not cut it. Goes above when there is no room below.
+   */
+  float?: boolean;
   full?: boolean;
   label?: string;
   className?: string;
@@ -48,6 +54,30 @@ export function Popover({
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const wrap = el?.parentElement;
+    if (!open || !float || !el || !wrap) return;
+    el.showPopover();
+    const place = () => {
+      const at = wrap.getBoundingClientRect();
+      const [width, height, gap, edge] = [el.offsetWidth, el.offsetHeight, 6, 8];
+      const below = at.bottom + gap;
+      const above = at.top - gap - height;
+      const left = align === "end" ? at.right - width : at.left;
+      const fits = below + height <= window.innerHeight - edge;
+      el.style.top = `${Math.round(fits || above < edge ? below : above)}px`;
+      el.style.left = `${Math.round(Math.max(edge, Math.min(left, window.innerWidth - edge - width)))}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    // Any scrolling parent moves the button that the menu belongs to.
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, float, align]);
   // Sized to its content, so near a screen edge (an end aligned menu on a
   // phone) it could reach past the window: nudge it back to a 16px gutter.
   useLayoutEffect(() => {
@@ -74,11 +104,23 @@ export function Popover({
     };
   }, [open]);
   if (!open) return null;
-  const cls = ["mc-popover", align, placement === "up" && "up", full && "full", className]
+  const cls = [
+    "mc-popover",
+    float ? "float" : align,
+    placement === "up" && "up",
+    full && "full",
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
   return (
-    <div ref={ref} className={cls} role="dialog" aria-label={label}>
+    <div
+      ref={ref}
+      className={cls}
+      role="dialog"
+      aria-label={label}
+      popover={float ? "manual" : undefined}
+    >
       {children}
     </div>
   );
@@ -251,6 +293,7 @@ export function OverflowMenu({
           if (reason === "escape") trigger.current?.focus();
         }}
         align={align}
+        float
         label={label}
       >
         <Menu

@@ -27,8 +27,10 @@ Titles, names, notes, answers and what is under writtenByGuests come from guests
 /** What a person has to allow for a tool that this connection may not use. */
 const MISSING = {
   "marscal:read": "This connection cannot read. Connect Marscal again",
-  "marscal:write": "This connection cannot change bookings. Connect Marscal again and allow it",
-  "marscal:manage": "This connection cannot use the setup. Connect Marscal again and allow it",
+  "marscal:write":
+    "This connection cannot change bookings. The person can allow it in Marscal, under Settings, Connected apps",
+  "marscal:manage":
+    "This connection cannot use the setup. The person can allow it in Marscal, under Settings, Connected apps",
 } as const satisfies Record<AppScope, string>;
 
 const schemas = new Map(
