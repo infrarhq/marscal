@@ -45,6 +45,40 @@ Failed deliveries are retried and listed in a log. Private network targets are r
 Create a key in **Settings → API keys**. The OpenAPI reference of your installation is at
 `/api/docs`.
 
+## Connected apps
+
+People can use Marscal from Claude, ChatGPT, Codex, Claude Code and other apps that support the
+[Model Context Protocol](https://modelcontextprotocol.io). The address is `https://<marscal>/mcp`.
+**Settings → Connected apps** shows it with the steps for each app, and lists the connections.
+
+There is nothing to configure on the server. An app that runs in the cloud, such as Claude or
+ChatGPT on the web, must be able to reach the server from the internet. Codex and Claude Code run
+on the person's computer and can also use a private address:
+
+```sh
+claude mcp add --transport http marscal https://<marscal>/mcp
+codex mcp add marscal --url https://<marscal>/mcp
+```
+
+The person signs in to Marscal, sees which app asks and allows it to read, or to read and change
+bookings. The app then acts as that person and sees what they see:
+
+| Tool | Access |
+|---|---|
+| `get_me`, `list_event_types`, `find_available_slots`, `list_bookings`, `get_booking` | Read |
+| `create_booking`, `confirm_booking`, `reject_booking`, `cancel_booking`, `request_reschedule` | Change. Guests get the usual emails |
+
+A connection can make 60 changes in an hour. Each change is in the audit log with the name of the
+app. A connection that is not used for 30 days ends. People disconnect an app in **Settings →
+Connected apps**, and an administrator can turn all of them off in **Organisation → Advanced**.
+
+The app receives booking data, including the names, email addresses, notes and answers of guests.
+What happens to it there depends on the terms of that app. Decide whether that fits your
+organisation before people connect one.
+
+A reverse proxy must forward `/mcp`, `/oauth/` and `/.well-known/oauth-` to Marscal, along with
+everything else.
+
 ## Embeds
 
 Booking pages can be embedded inline, in a popup or behind a floating button. Copy the code

@@ -13,6 +13,8 @@ CREATE TABLE oauth_grants (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX oauth_grants_user_idx ON oauth_grants (user_id);
+CREATE TRIGGER oauth_grants_current_user BEFORE INSERT ON oauth_grants
+  FOR EACH ROW EXECUTE FUNCTION require_current_member();
 
 -- Only hashes are kept. A used refresh token stays until it expires, to notice a copy.
 CREATE TABLE oauth_tokens (

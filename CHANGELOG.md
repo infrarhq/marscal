@@ -6,6 +6,12 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- Connected apps: use Marscal from Claude, ChatGPT, Codex, Claude Code and other apps that support
+  the Model Context Protocol, at `/mcp`. People choose what an app may do and disconnect it in
+  Settings. Administrators can turn connected apps off for the organisation.
+
 ## [0.1.4] - 2026-12-24
 
 ### Changed

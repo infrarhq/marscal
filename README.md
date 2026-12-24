@@ -49,6 +49,8 @@ is the same product hosted in the EU.
   and Microsoft 365. Google Meet, Microsoft Teams or any service with a link per meeting.
 - **Automation.** Reminders and follow-ups, signed webhooks, routing forms, a REST API with
   OpenAPI docs, and embeds.
+- **AI apps.** Claude, ChatGPT, Codex and other MCP clients can read and change the bookings of
+  the person who connects them.
 - **Organisation.** OIDC sign in, SCIM 2.0, groups mapped to teams, passkeys, authenticator
   apps, sign in by email code, audit log and insights. There are no passwords.
 - **No double bookings.** A PostgreSQL constraint guards every host, even when two guests

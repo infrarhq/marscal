@@ -196,7 +196,7 @@ ink.
   Ctrl K, Home, Bookings (pending request count), Event types, Availability
   (also current on `/app/calendars`), Teams, the "Tools" group (Routing forms,
   Workflows, Insights), spacer, "Your booking page" card (copy, open),
-  Settings (also current on Security, Embed, Webhooks, API keys),
+  Settings (also current on Security, Connected apps, Embed, Webhooks, API keys),
   Organisation (instance admins; also current on Members, Billing,
   Authentication, Advanced), account row. The current item is a raised pill with a red
   icon.
@@ -281,7 +281,7 @@ bookings page must honour `open` for every tab. Pages can open the menu with
 
 `SettingsLayout` renders `PageHead` "Settings" and underline `RouteTabs`:
 Profile, Security (email sign in accounts; a green dot when two factor is on),
-a divider, Embed, Webhooks, API keys. Breadcrumbs come from the Shell
+a divider, Connected apps, Embed, Webhooks, API keys. Breadcrumbs come from the Shell
 (`Settings › Profile`). Settings pages render only their content under the
 tabs. On phones the tabs scroll sideways with an edge fade and the current
 tab is kept in view.
