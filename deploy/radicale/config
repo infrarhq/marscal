@@ -1,0 +1,12 @@
+# Development only: accept any credentials, store in the container.
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+type = none
+
+[storage]
+filesystem_folder = /data/collections
+
+[rights]
+type = owner_only

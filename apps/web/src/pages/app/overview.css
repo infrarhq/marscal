@@ -1,0 +1,997 @@
+/* Overview (Home): the daily brief. Tokens only; see docs/design-system.md. */
+
+.ov .page-head {
+  margin-bottom: var(--space-32);
+}
+.ov-lead-skeleton {
+  display: inline-block;
+  width: 360px;
+  max-width: 100%;
+  height: 20px;
+  vertical-align: middle;
+}
+
+/* Stats */
+.ov-stats {
+  margin-bottom: var(--space-32);
+}
+.ov-stats .stat {
+  padding: var(--space-20);
+}
+.ov-stats .stat .label {
+  font: var(--type-small);
+}
+.ov-stats .stat .value {
+  font-weight: 300;
+}
+.ov-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.ov-trend svg {
+  flex: none;
+}
+
+/* Two columns: the agenda, then a stack of cards. */
+.ov-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-24);
+  align-items: start;
+}
+.ov-main,
+.ov-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+/* Card heads shared by the cards on this page. */
+.ov-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 60px;
+  padding: var(--space-16) var(--space-20) var(--space-8);
+}
+.ov-card-head h2,
+.ov-card-head h3 {
+  font: var(--type-display-m);
+  color: var(--text);
+}
+.ov-card-head.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 0;
+  padding-top: var(--space-20);
+}
+.ov-card-head > p {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-card-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-20);
+  border-top: 1px solid var(--border);
+  font: var(--type-small-strong);
+  color: var(--text-2);
+}
+.ov-card-foot:hover {
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface-2);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+/* Avatars on the inverse Up next card stay neutral in both themes. */
+.ov-next .avatar {
+  background: color-mix(in srgb, var(--on-inverse) 16%, transparent);
+  color: var(--on-inverse);
+}
+
+/* Agenda */
+.ov-agenda-body {
+  padding: 0 var(--space-12) var(--space-12);
+}
+.ov-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ov-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 2px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-16);
+  min-height: 64px;
+  padding: var(--space-12);
+  border-radius: var(--radius-sm);
+  transition: background var(--dur-fast) var(--ease);
+}
+/* 12 hour clock: room for "10:00 AM" on one line. */
+.ov-agenda.h12 .ov-row {
+  grid-template-columns: 84px 2px minmax(0, 1fr) auto;
+}
+.ov-start,
+.ov-end {
+  white-space: nowrap;
+}
+.ov-row:not(.skeleton-row):hover {
+  background: var(--surface-2);
+}
+.ov-when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ov-start {
+  font: var(--type-figure-m);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.ov-end {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ov-bar {
+  align-self: stretch;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--border-strong);
+}
+.ov-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ov-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+/* The title link covers the row; the trail sits above it. */
+.ov-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ov-row .ov-title:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.ov-title:focus-visible {
+  outline: none;
+}
+.ov-title:focus-visible::after {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.ov-repeat {
+  display: inline-flex;
+  flex: none;
+  color: var(--icon);
+}
+.ov-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-meta svg {
+  flex: none;
+  color: var(--icon);
+}
+.ov-trail {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.ov-trail .avatar-group > .avatar {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.ov-row.done .ov-start,
+.ov-row.done .ov-title {
+  color: var(--muted);
+}
+/* The next or live meeting: the current marker of the day. */
+.ov-row.highlight {
+  background: var(--accent-soft);
+}
+.ov-row.highlight:hover {
+  background: var(--accent-soft);
+}
+.ov-row.highlight .ov-bar {
+  background: var(--accent);
+}
+.ov-row.highlight .avatar-group > .avatar {
+  box-shadow: none;
+}
+/* Muted text on a tinted or hovered fill steps up to --text-2 to keep AA. */
+.ov-row.highlight .ov-end,
+.ov-row.highlight .ov-meta,
+.ov-row:not(.skeleton-row):hover .ov-end,
+.ov-row:not(.skeleton-row):hover .ov-meta {
+  color: var(--text-2);
+}
+
+/* The live now marker. */
+.ov-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 24px;
+  padding: 0 var(--space-12);
+  color: var(--accent-strong);
+}
+.ov-now-time {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+}
+.ov-now-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.ov-now-line {
+  flex: 1;
+  height: 1px;
+  margin-left: -4px;
+  background: var(--accent);
+}
+
+.ov-none {
+  padding: var(--space-12);
+  font: var(--type-body);
+  color: var(--muted);
+}
+.ov-group {
+  margin-top: var(--space-8);
+}
+.ov-day {
+  padding: var(--space-12) var(--space-12) var(--space-4);
+  border-top: 1px solid var(--border);
+  font: var(--type-small-strong);
+  color: var(--text-2);
+}
+.ov-agenda .empty {
+  padding-top: var(--space-32);
+}
+
+/* Up next: an inverse card, never a gradient (Home is not a brand moment). */
+.ov-next {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-20);
+  border-radius: var(--radius-card);
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+.ov-next-over {
+  font: var(--type-overline);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--on-inverse-muted);
+}
+.ov-next-title {
+  margin-top: var(--space-12);
+  font: var(--type-display-l);
+  color: var(--on-inverse);
+  overflow-wrap: anywhere;
+}
+.ov-next-time {
+  margin-top: var(--space-4);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-inverse-muted);
+}
+.ov-next-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+  min-width: 0;
+}
+.ov-next-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--on-inverse-muted);
+  color: var(--on-inverse);
+}
+.ov-next-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ov-next-name {
+  font: var(--type-body-strong);
+}
+.ov-next-sub {
+  font: var(--type-small);
+  color: var(--on-inverse-muted);
+}
+.ov-next-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-12);
+  min-width: 0;
+  font: var(--type-small);
+  color: var(--on-inverse-muted);
+}
+.ov-next-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-20);
+}
+.ov .ov-next-main {
+  flex: 1;
+  min-width: 0;
+  border-color: transparent;
+  background: var(--on-inverse);
+  color: var(--inverse);
+  box-shadow: none;
+}
+.ov-next-actions > .mc-pop-wrap > .btn {
+  border: 1px solid color-mix(in srgb, var(--on-inverse) 35%, transparent);
+  background: transparent;
+  color: var(--on-inverse);
+  box-shadow: none;
+}
+/* Touch screens keep :hover after a tap, so the fills need a real pointer. */
+@media (hover: hover) {
+  .ov .ov-next-main:hover {
+    background: color-mix(in srgb, var(--on-inverse) 88%, var(--inverse));
+    color: var(--inverse);
+  }
+  .ov-next-actions > .mc-pop-wrap > .btn:hover {
+    background: color-mix(in srgb, var(--on-inverse) 12%, transparent);
+    color: var(--on-inverse);
+  }
+}
+
+/* Pending requests */
+.ov-pending-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-8) var(--space-8);
+}
+.ov-pending-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 56px;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+.ov-pending-row:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.ov-pending-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ov-pending-name {
+  font: var(--type-body-strong);
+}
+.ov-pending-meta {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-pending-row:hover .ov-pending-meta {
+  color: var(--text-2);
+}
+.ov-pending-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  font: var(--type-small-strong);
+  color: var(--text-2);
+}
+
+/* Setup checklist (dashboard). Progress is ink, never red. */
+.ov-setup-count {
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ov-setup-bar {
+  padding: var(--space-4) var(--space-20) var(--space-8);
+}
+.ov-progress {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.ov-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: width var(--dur-slow) var(--ease);
+}
+.ov-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-8) var(--space-12);
+}
+.ov-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 36px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-sm);
+  font: var(--type-body);
+  color: var(--text);
+}
+.ov-check-label {
+  flex: 1;
+  min-width: 0;
+}
+a.ov-check:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.ov-check > svg {
+  color: var(--icon);
+}
+.ov-check.done .ov-check-label {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--border-hover);
+}
+.ov-check.error .ov-check-label {
+  color: var(--danger);
+}
+.ov-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 4px;
+  border: 1px solid var(--border-hover);
+  background: var(--surface);
+}
+.ov-check.done .ov-box {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+/* A step with "Not now": the link and the skip button side by side. */
+.ov-check-split {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.ov-check-split > .ov-check {
+  flex: 1;
+  min-width: 0;
+}
+.ov-check-skip {
+  flex: none;
+  color: var(--muted);
+}
+.ov-check-skip:hover {
+  color: var(--text-2);
+}
+.ov-check.error .ov-box {
+  border-color: var(--danger);
+}
+
+/* Booking link card */
+.ov-link-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-20) var(--space-16);
+}
+.ov-url {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+.ov-url svg {
+  flex: none;
+  color: var(--icon);
+}
+.ov-link-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+.ov-link-note {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-types {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4) var(--space-8) var(--space-8);
+  border-top: 1px solid var(--border);
+}
+.ov-types li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 44px;
+  padding: 0 var(--space-4) 0 var(--space-12);
+}
+.ov-type-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ev-bar, var(--border-hover));
+}
+.ov-type-title {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-body);
+}
+.ov-type-len {
+  flex: none;
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* First run */
+.ov-firstrun {
+  padding: var(--space-24);
+  margin-bottom: var(--space-40);
+}
+.ov-firstrun-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-16) var(--space-24);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-20);
+}
+.ov-firstrun-head h2 {
+  font: var(--type-display-l);
+}
+.ov-firstrun-head p {
+  margin-top: var(--space-4);
+  font: var(--type-body);
+  color: var(--muted);
+}
+.ov-firstrun-head .ov-firstrun-count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font: var(--type-small);
+}
+.ov-firstrun-done {
+  font: var(--type-figure-l);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.ov-steps {
+  display: grid;
+  grid-template-columns: repeat(var(--steps, 3), minmax(0, 1fr));
+  gap: var(--space-12);
+  list-style: none;
+  margin: var(--space-20) 0 0;
+  padding: 0;
+}
+.ov-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-height: 168px;
+  padding: var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.ov-step.done {
+  border-color: transparent;
+  background: var(--surface-2);
+}
+/* The next step is raised a step, not outlined in ink (Home first run frame). */
+.ov-step.next {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.ov-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  min-height: 24px;
+  margin-bottom: var(--space-12);
+}
+.ov-step-ok {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+}
+.ov-step-next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: var(--type-small-strong);
+  color: var(--text);
+}
+/* The current step marker: red is the current marker. */
+.ov-step-ring {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px);
+}
+.ov-step-num {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ov-step-title {
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+.ov-step-body {
+  flex: 1;
+  font: var(--type-small);
+  color: var(--muted);
+}
+/* Muted text on the surface-2 fill steps up to --text-2 to keep AA. */
+.ov-step.done .ov-step-body,
+.ov-step.done .ov-step-num {
+  color: var(--text-2);
+}
+.ov-step-action {
+  margin-top: var(--space-12);
+}
+.ov-firstrun-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
+.ov-firstrun-link .ov-url {
+  flex: 0 1 auto;
+}
+
+.ov-preview-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-preview-label svg {
+  color: var(--icon);
+}
+.ov-preview-card {
+  background: transparent;
+}
+.ov-preview-card .ov-card-head h3 {
+  color: var(--muted);
+}
+.ov-preview-muted {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-preview-agenda {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-24);
+  align-items: center;
+  padding: var(--space-8) var(--space-20) var(--space-24);
+}
+.ov-ghosts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.ov-ghost-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: 48px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.ov-ghost-time,
+.ov-ghost-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ov-ghost-time {
+  width: 36px;
+}
+.ov-ghost-text {
+  flex: 1;
+}
+.ov-ghost-row i,
+.ov-preview-week i {
+  display: block;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+}
+.ov-ghost-time i:last-child {
+  width: 70%;
+}
+.ov-ghost-text i:first-child {
+  width: 60%;
+}
+.ov-ghost-text i:last-child {
+  width: 85%;
+  background: var(--surface-2);
+}
+.ov-ghost-bar {
+  align-self: stretch;
+  width: 2px;
+  margin: 10px 0;
+  background: var(--border);
+}
+.ov-preview-empty {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-preview-title {
+  margin-bottom: var(--space-4);
+  font: var(--type-body-strong);
+  color: var(--text-2);
+}
+.ov-preview-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin: 0;
+  padding: var(--space-8) var(--space-20) var(--space-24);
+}
+.ov-preview-week dt {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-preview-week dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: var(--space-4) 0 0;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ov-preview-week i {
+  width: 40px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+
+/* Setup complete: the brand moment, infrared glow allowed here only. */
+.ov-ready {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  margin-bottom: var(--space-32);
+  padding: var(--space-24);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+  isolation: isolate;
+}
+.ov-ready::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -240px;
+  right: -140px;
+  width: 520px;
+  height: 480px;
+  background: var(--glow-infrared);
+  pointer-events: none;
+}
+.ov-ready-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--gradient-infrared);
+  color: var(--on-accent);
+}
+.ov-ready-text {
+  flex: 1;
+  min-width: 0;
+}
+.ov-ready-text h2 {
+  font: var(--type-display-l);
+}
+.ov-ready-text p {
+  margin-top: var(--space-4);
+  font: var(--type-body);
+  color: var(--muted);
+}
+.ov-ready-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  margin-top: var(--space-16);
+}
+.ov-ready-close {
+  flex: none;
+}
+
+/* Loading */
+.ov-skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-20);
+}
+.ov-row.skeleton-row .ov-bar {
+  background: var(--border);
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .ov-cols {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ov-main,
+  .ov-side {
+    display: contents;
+  }
+  .ov-next {
+    order: 1;
+  }
+  .ov-pending {
+    order: 2;
+  }
+  .ov-agenda {
+    order: 3;
+  }
+  .ov-setup {
+    order: 4;
+  }
+  .ov-link {
+    order: 5;
+  }
+  .ov-skel-card:last-child {
+    display: none;
+  }
+}
+
+@media (min-width: 561px) and (max-width: 1100px) {
+  .ov .ov-next-main {
+    flex: 0 1 auto;
+    min-width: 240px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ov-stats,
+  .ov .page-head {
+    margin-bottom: var(--space-16);
+  }
+  .ov-cols,
+  .ov-main,
+  .ov-side {
+    gap: var(--space-16);
+  }
+  .ov-hide-phone {
+    display: none;
+  }
+  .ov-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov-step {
+    min-height: 0;
+  }
+  .ov-firstrun {
+    padding: var(--space-20);
+    margin-bottom: var(--space-24);
+  }
+  .ov-preview-agenda {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov-ready {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .ov-stats .stat {
+    padding: var(--space-16);
+  }
+  .ov-stats .stat .value {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .ov-row {
+    grid-template-columns: 48px 2px minmax(0, 1fr) auto;
+    column-gap: var(--space-12);
+    padding: var(--space-12) var(--space-8);
+  }
+  .ov-agenda-body {
+    padding: 0 var(--space-8) var(--space-8);
+  }
+  .ov-agenda.h12 .ov-row {
+    grid-template-columns: 64px 2px minmax(0, 1fr) auto;
+  }
+  .ov-start {
+    font-size: 16px;
+  }
+  .ov-agenda.h12 .ov-start {
+    font-size: 14px;
+  }
+  .ov-avatars:not(:only-child) {
+    display: none;
+  }
+  .ov-next-title {
+    font: var(--type-display-m);
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .ov-firstrun-link {
+    flex-wrap: wrap;
+  }
+  .ov-firstrun-link .ov-url {
+    flex: 1 1 100%;
+  }
+}

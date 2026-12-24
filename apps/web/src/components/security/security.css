@@ -1,0 +1,751 @@
+/* Account security: summary, passkeys, backup methods, setup, dialogs. Tokens only, see styles.css. */
+.sec-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  max-width: 920px;
+  padding-bottom: var(--space-32);
+}
+.sec-lead {
+  font: var(--type-body);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Summary: shield, headline and the sign in chain. */
+.sec-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-20);
+  padding: var(--space-24);
+}
+.sec-shield {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+}
+.sec-summary.off .sec-shield {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.sec-summary-text h2 {
+  font: var(--type-display-m);
+  font-size: 20px;
+  line-height: 26px;
+  color: var(--text);
+}
+.sec-summary-text p {
+  margin-top: 4px;
+  font: var(--type-small);
+  color: var(--text-2);
+  max-width: 56ch;
+}
+.sec-chain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.sec-chain ol {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sec-chain li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  font: var(--type-caption-strong);
+  color: var(--text);
+  white-space: nowrap;
+}
+.sec-chain li .figure-s {
+  color: var(--text-2);
+}
+.sec-chain li.pending .figure-s {
+  color: var(--muted);
+}
+.sec-chain li + li {
+  position: relative;
+  margin-left: 20px;
+}
+.sec-chain li + li::before {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: 50%;
+  width: 14px;
+  height: 1px;
+  background: var(--border-strong);
+}
+.sec-chain li.pending {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Cards with rows */
+.sec-card {
+  overflow: hidden;
+}
+.sec-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding: var(--space-20) var(--space-20) var(--space-16);
+  border-bottom: 1px solid var(--border);
+}
+.sec-card-head h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  font: var(--type-body-strong);
+  font-size: 15px;
+  color: var(--text);
+}
+.sec-card-head p {
+  margin-top: 4px;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.sec-card-head p.sec-inline-note {
+  margin-top: var(--space-8);
+}
+.sec-card-body {
+  padding: var(--space-20);
+}
+.sec-inline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.sec-inline-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--on-tint-azure);
+}
+.sec-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.sec-empty svg {
+  flex: none;
+  color: var(--icon);
+}
+.sec-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sec-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-16);
+  min-height: 68px;
+  padding: var(--space-12) var(--space-20);
+  border-top: 1px solid var(--border);
+}
+.sec-row:first-child {
+  border-top: 0;
+}
+.sec-row .icon-tile {
+  width: 36px;
+  height: 36px;
+}
+.sec-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sec-row-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  font: var(--type-body-strong);
+  color: var(--text);
+}
+.sec-row-title .badge,
+.sec-row-title .status {
+  flex: none;
+}
+.sec-row-sub {
+  font: var(--type-small);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sec-row-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.sec-row-status.wide {
+  grid-column: 3 / span 2;
+  justify-content: flex-start;
+  max-width: 36ch;
+  justify-self: end;
+  text-align: right;
+}
+.sec-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.sec-row.passkey {
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+}
+.sec-row .narrow-only {
+  display: none;
+}
+.sec-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(104px, auto));
+  gap: var(--space-24);
+  margin: 0;
+}
+.sec-dates dt {
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.sec-dates dd {
+  margin: 2px 0 0;
+  font: var(--type-small);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Recovery codes meter: one segment per code. */
+.sec-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.sec-meter-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sec-meter-label .badge {
+  margin-left: 6px;
+  align-self: center;
+}
+.sec-meter {
+  display: grid;
+  grid-template-columns: repeat(10, 16px);
+  gap: 4px;
+}
+.sec-meter span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+.sec-meter span.on {
+  background: var(--text);
+}
+.sec-meter.low span.on {
+  background: var(--warning-solid);
+}
+
+/* Rename dialog head */
+.sec-rename-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.sec-rename-head .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sec-rename-head .icon-tile {
+  background: var(--surface);
+}
+/* Meta on the sunken fill keeps AA contrast. */
+.sec-rename-head .muted {
+  color: var(--text-2);
+}
+
+/* Enrollment required: a focused step inside the sheet. */
+.sec-setup,
+.sec-done {
+  display: flex;
+  flex-direction: column;
+  max-width: 680px;
+  margin: var(--space-16) auto var(--space-48);
+}
+.sec-setup h2,
+.sec-done h2 {
+  margin-top: var(--space-8);
+  font: var(--type-display-xl);
+  color: var(--text);
+}
+.sec-setup .t-lead,
+.sec-done .t-lead {
+  margin-top: var(--space-8);
+  color: var(--text-2);
+}
+.sec-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-20);
+  margin-top: var(--space-32);
+}
+.sec-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-20);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.sec-choice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+.sec-choice h3 {
+  font: var(--type-display-m);
+  color: var(--text);
+}
+.sec-choice p {
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.sec-choice > p:not(.sec-inline-note):not(.xsmall) {
+  flex: 1;
+  margin-bottom: var(--space-12);
+}
+.sec-choice.disabled .icon-tile {
+  color: var(--muted);
+}
+.sec-setup-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-20);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.sec-setup-next svg {
+  flex: none;
+  color: var(--icon);
+}
+
+/* Setup complete: a brand moment with the infrared glow. */
+.sec-done {
+  position: relative;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-48) var(--space-24);
+  isolation: isolate;
+}
+.sec-done::before {
+  content: "";
+  position: absolute;
+  inset: -40px 10%;
+  z-index: -1;
+  background: var(--glow-infrared);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.sec-done-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--success);
+  margin-bottom: var(--space-8);
+}
+/* The title takes focus on arrival (it is not a control), so it shows no ring. */
+.sec-done h2:focus {
+  outline: none;
+}
+.sec-done .btn {
+  margin-top: var(--space-24);
+}
+
+/* QR codes stay dark on light in both themes: inverted codes do not scan everywhere. */
+.qr {
+  display: block;
+  background: var(--neutral-0);
+  border-radius: var(--radius-sm);
+}
+.qr path {
+  fill: var(--neutral-1000);
+}
+
+/* Authenticator dialog: scan panel and a vertical stepper. */
+.totp-layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: var(--space-24);
+  align-items: start;
+}
+.totp-scan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+.totp-qr {
+  display: grid;
+  place-items: center;
+  padding: var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-0);
+  border: 1px solid var(--border);
+}
+.totp-manual summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font: var(--type-small-strong);
+  color: var(--text-2);
+  list-style: none;
+}
+.totp-manual summary::-webkit-details-marker {
+  display: none;
+}
+.totp-manual summary svg {
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease);
+}
+.totp-manual[open] summary svg {
+  transform: rotate(90deg);
+}
+.totp-key {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+.totp-secret {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.06em;
+  /* Wrap between the groups of four, never inside one. */
+  word-break: normal;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.totp-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.totp-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-12);
+}
+.totp-disc {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font: var(--type-caption-strong);
+  font-family: var(--data);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+}
+.totp-step.active .totp-disc {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.totp-step.done .totp-disc {
+  background: var(--success-solid);
+  border-color: var(--success-solid);
+  color: var(--on-primary);
+}
+.totp-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.totp-step-title {
+  font: var(--type-body-strong);
+  line-height: 24px;
+  color: var(--text);
+}
+.totp-step.todo .totp-step-title {
+  color: var(--text-2);
+}
+.totp-code {
+  margin-top: var(--space-8);
+  max-width: 320px;
+}
+.totp-code .otp-input {
+  width: 100%;
+}
+.totp-code.shake {
+  animation: sec-shake 320ms var(--ease) 1;
+}
+@keyframes sec-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .totp-code.shake {
+    animation: none;
+  }
+}
+
+/* Recovery codes: the vault card. */
+.rc-vault {
+  padding: var(--space-20);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+.rc-vault-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: var(--space-16);
+  font: var(--type-caption);
+  color: var(--text-2);
+}
+.rc-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  gap: 10px var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: different components; order is intentional */
+.rc-codes li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+.rc-index {
+  font: var(--type-figure-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.rc-code {
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+.rc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.rc-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font: var(--type-small);
+  color: var(--text-2);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: different components; order is intentional */
+.rc-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--icon);
+}
+
+/* The printed slip: only this prints while the recovery codes dialog is open (the slip
+   exists only then, so printing any other page is unaffected). Paper colours on purpose. */
+.rc-print {
+  display: none;
+}
+@media print {
+  body:has(> .rc-print) > *:not(.rc-print) {
+    /* biome-ignore lint/complexity/noImportantStyles: printing must hide the whole app, whatever its display */
+    display: none !important;
+  }
+  .rc-print {
+    display: block;
+    padding: 24px;
+    color: var(--neutral-1000);
+    background: var(--neutral-0);
+    font-family: var(--font);
+  }
+  .rc-print h1 {
+    font: var(--type-display-l);
+    margin-bottom: 8px;
+  }
+  .rc-print p {
+    margin: 4px 0;
+    font-size: 12pt;
+  }
+  .rc-print .rc-codes {
+    margin: 20px 0;
+    padding: 16px 20px;
+    border: 1px solid var(--neutral-300);
+    border-radius: 8px;
+    max-width: 480px;
+  }
+  .rc-print .rc-index {
+    color: var(--neutral-700);
+  }
+  .rc-print .rc-code {
+    color: var(--neutral-1000);
+    font-size: 14pt;
+  }
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .sec-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .sec-chain {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .sec-row,
+  .sec-row.passkey {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: var(--space-8) var(--space-12);
+    padding: var(--space-12) var(--space-16);
+  }
+  .sec-row .wide-only {
+    display: none;
+  }
+  .sec-row .narrow-only {
+    display: flex;
+  }
+  .sec-dates {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    gap: var(--space-16);
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+  }
+  .sec-row-status {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+  .sec-row-status.wide {
+    grid-column: 2 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+  .sec-row-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sec-row-sub {
+    white-space: normal;
+  }
+  .sec-card-head {
+    flex-direction: column;
+    padding: var(--space-16);
+  }
+  .sec-summary {
+    padding: var(--space-20);
+    gap: var(--space-16);
+  }
+  .sec-chain ol {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+  .sec-chain li + li {
+    margin-left: 0;
+  }
+  .sec-chain li + li::before {
+    display: none;
+  }
+  .sec-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sec-setup h2,
+  .sec-done h2 {
+    font: var(--type-display-l);
+  }
+  .totp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .totp-scan {
+    align-items: center;
+  }
+  .totp-manual {
+    align-self: stretch;
+  }
+  .rc-codes {
+    gap: 10px var(--space-16);
+  }
+  .rc-code {
+    font-size: 14px;
+  }
+}

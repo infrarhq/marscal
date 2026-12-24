@@ -1,0 +1,18 @@
+# Changelog
+
+Notable changes to Marscal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version can
+contain breaking changes.
+
+## [0.1.0] - 2026-12-24
+
+First open source release.
+
+- Booking pages, personal, collective and round robin events, group sessions and recurring series.
+- CalDAV, Google Calendar and Microsoft 365, with native Google Meet and Microsoft Teams links.
+- Workflows, signed webhooks, routing forms, embeds and a REST API.
+- OIDC, SCIM, sign in by email code, passkeys and authenticator apps.
+- Dedicated deployments for one organisation, and a shared service for many with row level security.
+- Docker Compose package and Helm chart.
+
+[0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0

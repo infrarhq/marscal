@@ -1,0 +1,102 @@
+# marscal Helm values. One container serves the API and the web app.
+image:
+  repository: ""  # required: the repository where you published the image
+  tag: ""          # defaults to the chart appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+replicaCount: 2
+
+# Public origin users see, e.g. https://cal.example.com (required).
+publicUrl: ""
+
+# Settings passed as environment variables (non-secret). See .env.example.
+config:
+  MARSCAL_INSTANCE_NAME: Marscal
+  MARSCAL_DEFAULT_TIMEZONE: UTC
+  MARSCAL_VIDEO_URL_TEMPLATE: "https://meet.jit.si/marscal-{uuid}"
+  MARSCAL_EMBED_ORIGINS: "*"
+  # Optional source code link shown in the app.
+  MARSCAL_SOURCE_URL: ""
+  OIDC_PROVIDER_NAME: SSO
+  OIDC_SCOPES: openid email profile
+  OIDC_GROUPS_CLAIM: groups
+  OIDC_ADMIN_GROUPS: ""
+  # Passwordless email sign in (needs SMTP); OIDC becomes optional when on.
+  MARSCAL_EMAIL_LOGIN: "false"
+  MARSCAL_EMAIL_LOGIN_DOMAINS: ""
+  MARSCAL_ADMIN_EMAILS: ""
+  SMTP_PORT: "587"
+  SMTP_SECURE: "false"
+
+# Secret values. Either reference an existing Secret holding these keys, or let
+# the chart create one from `secrets` (fine for testing, not for GitOps).
+existingSecret: ""
+secrets:
+  DATABASE_URL: ""
+  MARSCAL_COOKIE_SECRET: ""     # >= 32 characters
+  MARSCAL_ENCRYPTION_KEY: ""    # openssl rand -base64 32 (never rotate casually)
+  OIDC_ISSUER: ""
+  OIDC_CLIENT_ID: ""
+  OIDC_CLIENT_SECRET: ""
+  SMTP_HOST: ""
+  SMTP_USER: ""
+  SMTP_PASSWORD: ""
+  SMTP_FROM: ""
+  MARSCAL_SCIM_TOKEN: ""        # enables SCIM at /scim/v2 when set
+  MARSCAL_METRICS_TOKEN: ""
+  GOOGLE_CLIENT_ID: ""
+  GOOGLE_CLIENT_SECRET: ""
+  MICROSOFT_CLIENT_ID: ""
+  MICROSOFT_CLIENT_SECRET: ""
+  # Infrar's Feedback module (namespace secret). Unset: the Feedback form says
+  # feedback is not set up. Set INFRAR_FEEDBACK_API_URL in `config` if needed.
+  INFRAR_FEEDBACK_SECRET_KEY: ""
+
+# Background jobs (emails, calendar sync, webhooks, reminders). Jobs are
+# claimed with SKIP LOCKED, so running the worker in every replica is safe.
+# With `separate: true` web pods skip jobs and a dedicated Deployment runs them.
+worker:
+  separate: false
+  replicaCount: 1
+  resources: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tls: []
+  #  - secretName: marscal-tls
+  #    hosts: [cal.example.com]
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 75
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Prometheus Operator ServiceMonitor for /metrics.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

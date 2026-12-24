@@ -1,0 +1,56 @@
+# Local development dependencies. `pnpm dev:infra` starts them.
+name: marscal
+
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: marscal
+      POSTGRES_PASSWORD: marscal
+      POSTGRES_DB: marscal
+    ports:
+      - "${MARSCAL_PREVIEW_DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marscal"]
+      interval: 2s
+      retries: 30
+
+  # Stand-in OIDC provider. The login page accepts any username plus optional
+  # claims JSON, e.g. {"email":"ada@example.com","name":"Ada","groups":["marscal-admins"]}.
+  # Production points OIDC_ISSUER at Authentik (or any OIDC provider) instead.
+  oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:6.0.8
+    ports:
+      - "8089:8080"
+    environment:
+      JSON_CONFIG: '{"interactiveLogin": true}'
+
+  # A real CalDAV server for local testing of calendar sync (any user/password).
+  radicale:
+    image: tomsquest/docker-radicale:3.8.3.0
+    ports:
+      - "5232:5232"
+    volumes:
+      - ./deploy/radicale/config:/config/config:ro
+
+  # A SabreDAV server (strict, like Nextcloud and Infomaniak) for the CalDAV
+  # tests: user marscal, password pw, http://localhost:5233/dav.php/.
+  baikal:
+    image: ckulka/baikal:0.10.1-nginx
+    entrypoint: ["sh", "-c", "sh /marscal/provision.sh && exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    ports:
+      - "5233:80"
+    volumes:
+      - ./deploy/baikal/provision.sh:/marscal/provision.sh:ro
+
+  # Catches outgoing mail: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    ports:
+      - "${MARSCAL_PREVIEW_SMTP_PORT:-1025}:1025"
+      - "${MARSCAL_PREVIEW_MAIL_PORT:-8025}:8025"
+
+volumes:
+  pgdata:

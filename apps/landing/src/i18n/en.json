@@ -1,0 +1,258 @@
+{
+  "meta": {
+    "title": "Marscal: open source team scheduling",
+    "description": "Booking pages, round robin and calendar sync, with SSO included. Free to self-host, or use the EU-hosted cloud."
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "features": "Features",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "cta": "Start free",
+    "menu": "Menu",
+    "main": "Main",
+    "home": "Marscal",
+    "signIn": "Sign in"
+  },
+  "hero": {
+    "eyebrow": "Open source · Built in Europe by Infrar",
+    "title": "Team scheduling. Fully open.",
+    "subtitle": "Booking pages, round robin and calendar sync, with SSO included. Free to self-host, or use the EU-hosted cloud.",
+    "primary": "Start free",
+    "secondary": "Self-host it",
+    "note": "Personal cloud is free. Team features free for 14 days, no card. All features free to self-host."
+  },
+  "mock": {
+    "url": "marscal.io/team/sales/demo",
+    "owner": "Infrar Sales",
+    "title": "Product demo",
+    "duration": "30 min",
+    "location": "Video call",
+    "hosts": "Round robin across 3 hosts",
+    "initials": ["AB", "AR", "GV"],
+    "month": "November",
+    "year": "2026",
+    "dow": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "day": "Wed 18 Nov",
+    "zone": "Europe/Rome",
+    "slots": ["09:00", "09:30", "10:30", "11:00", "14:00", "15:30"],
+    "picked": "10:30"
+  },
+  "proof": [
+    "**Apache-2.0**, open source",
+    "Authentik, Keycloak, Entra, Okta and any **OIDC** provider",
+    "**CalDAV**, Google and Microsoft calendars",
+    "Hosted in the **EU**"
+  ],
+  "features": {
+    "eyebrow": "Features",
+    "title": "Everything a team needs to get booked",
+    "subtitle": "The scheduling you expect, designed around how companies actually manage people and access.",
+    "groups": [
+      {
+        "number": "01",
+        "label": "Scheduling",
+        "title": "Find a time that works for everyone.",
+        "items": [
+          {
+            "icon": "users",
+            "title": "Round robin and collective",
+            "text": "Spread meetings across a team by priority, weight and fairness, or book everyone at once. Mix both on one event."
+          },
+          {
+            "icon": "calendar",
+            "title": "Calendar sync",
+            "text": "Busy time from CalDAV, Google and Microsoft blocks slots. New bookings land in your calendar and leave it when cancelled."
+          },
+          {
+            "icon": "layers",
+            "title": "Booking pages that fit",
+            "text": "Several durations, custom questions, seats for group sessions, recurring series, caps per day and week."
+          }
+        ]
+      },
+      {
+        "number": "02",
+        "label": "People and access",
+        "title": "Bring your team. Keep control.",
+        "items": [
+          {
+            "icon": "shield",
+            "title": "SSO and SCIM",
+            "text": "Sign in with your identity provider. Groups map to teams, and SCIM provisions and removes people automatically."
+          },
+          {
+            "icon": "chart",
+            "title": "Insights and audit",
+            "text": "See what gets booked, cancelled and by whom. Every admin change lands in the audit log."
+          },
+          {
+            "icon": "mail",
+            "title": "Calm for guests",
+            "text": "No account needed. Invites with real calendar files and a private link to reschedule or cancel."
+          }
+        ]
+      },
+      {
+        "number": "03",
+        "label": "Connections",
+        "title": "Make it part of your workflow.",
+        "items": [
+          {
+            "icon": "route",
+            "title": "Routing forms",
+            "text": "Ask a few questions, then send each guest to the right event, a link or a message, with their answers prefilled."
+          },
+          {
+            "icon": "zap",
+            "title": "Workflows and webhooks",
+            "text": "Reminders before, follow ups after, and signed webhooks with retries for everything else."
+          },
+          {
+            "icon": "code",
+            "title": "Embeds and API",
+            "text": "Inline, popup or floating button on any site. A REST API with keys and interactive OpenAPI docs."
+          }
+        ]
+      }
+    ]
+  },
+  "why": {
+    "eyebrow": "Why Marscal",
+    "title": "Your identity provider in charge. Your code, forever.",
+    "p1": "Most schedulers treat company sign in as an enterprise add-on. In Marscal it is the foundation: people sign in through your identity provider, groups become teams, and someone who leaves loses access the moment you remove them.",
+    "p2": "Marscal is licensed under Apache 2.0, so you can use, modify and self-host it, including for commercial use.",
+    "facts": [
+      {
+        "icon": "shield",
+        "title": "SSO first",
+        "text": "OIDC with PKCE, group sync and SCIM provisioning"
+      },
+      {
+        "icon": "database",
+        "title": "Never double booked",
+        "text": "A database constraint guards every host, even when two guests click at once"
+      },
+      {
+        "icon": "globe",
+        "title": "EU hosted",
+        "text": "The cloud version runs in Europe, on infrastructure we operate"
+      }
+    ]
+  },
+  "pricing": {
+    "eyebrow": "Pricing",
+    "title": "Run it yourself, or let us run it",
+    "subtitle": "The whole product is open source. On the cloud, we take care of hosting, updates and backups in the EU.",
+    "selfHost": {
+      "title": "Self-host",
+      "price": "Free",
+      "text": "All features, on infrastructure you operate.",
+      "points": [
+        "Unlimited members and teams",
+        "SSO, SCIM, round robin and workflows",
+        "Docker image and Helm chart",
+        "You manage hosting, updates and backups"
+      ]
+    },
+    "personal": {
+      "flag": "EU",
+      "title": "Cloud Personal",
+      "price": "Free",
+      "text": "Your own scheduling, hosted in the EU.",
+      "points": [
+        "One user",
+        "Personal booking pages",
+        "CalDAV, Google and Microsoft calendars",
+        "Email reminders"
+      ],
+      "cta": "Start free"
+    },
+    "team": {
+      "title": "Cloud Team",
+      "billing": "Billing period",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "priceMonthly": "€12",
+      "priceYearly": "€10",
+      "unit": "/ user / month",
+      "noteMonthly": "Billed monthly. Excluding applicable VAT.",
+      "noteYearly": "€120 per user, billed yearly. Excluding applicable VAT.",
+      "text": "Scheduling for businesses and professionals, hosted in the EU.",
+      "points": [
+        "Everything in Personal",
+        "Member invitations, teams, round robin and collective meetings",
+        "Routing forms and workflows",
+        "API and webhooks",
+        "SSO and SCIM included"
+      ],
+      "cta": "Try Team for 14 days"
+    },
+    "hostNote": "A user is an active member of your organisation. Every user can receive bookings. Guests are free.",
+    "soon": "Team is free to try for 14 days, up to 25 members, with no card. Paid Team subscriptions open soon: until then, a finished trial returns to Personal and keeps your bookings."
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Questions",
+    "items": [
+      {
+        "q": "Is Marscal really open source?",
+        "a": "Yes. The code is licensed under Apache 2.0. You can use, modify and self-host it, including for commercial use, subject to the licence conditions."
+      },
+      {
+        "q": "Which identity providers work?",
+        "a": "Any OpenID Connect provider: Authentik, Keycloak, Zitadel, Microsoft Entra ID, Okta, Google Workspace and more. SCIM 2.0 provisioning works with providers that support it, such as Authentik and Entra."
+      },
+      {
+        "q": "Do I need SSO to use it?",
+        "a": "No. You can sign in with a code sent to your email, on the cloud and when you self-host. Organisations on Team can connect their own OIDC provider."
+      },
+      {
+        "q": "Which calendars and meeting tools are supported?",
+        "a": "CalDAV (Infomaniak, Nextcloud, Fastmail, iCloud, Radicale), Google Calendar and Microsoft 365. Each booking can get a Google Meet or Microsoft Teams link from the connected calendar, or its own link from Jitsi, kMeet or any service with per-meeting URLs."
+      },
+      {
+        "q": "Where is my data stored?",
+        "a": "On the cloud version, in the European Union. When you self-host, wherever you run it."
+      },
+      {
+        "q": "What does the cloud cost?",
+        "a": "Personal is free for one user. Team is €12 per user monthly, or €120 per user billed yearly (€10/month), with SSO and SCIM included. You can try Team free for 14 days. Paid subscriptions are not open yet, so nobody is charged today."
+      },
+      {
+        "q": "Who counts as a user?",
+        "a": "Every active member of your organisation, including admins, counts as one user and can receive bookings. Guests who book with you are free. A team of 20 members pays for 20. Members who are disabled or removed stop counting, and a pending invitation reserves a seat until it is accepted, revoked or expires."
+      },
+      {
+        "q": "Does self-hosting include all features?",
+        "a": "Yes. The complete product, including teams, SSO, SCIM, routing, workflows and the API, is free to self-host. Cloud plans pay for hosting, updates and backups on infrastructure we operate."
+      },
+      {
+        "q": "Who builds Marscal?",
+        "a": "Infrar, a European software brand operated by QODE S.R.L. Marscal started as the scheduler we wanted for ourselves."
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "Open source scheduling by Infrar.",
+    "product": "Product",
+    "company": "Company",
+    "infrar": "Infrar",
+    "privacy": "Privacy",
+    "license": "Apache-2.0 license",
+    "source": "Source code",
+    "rights": "QODE S.R.L., VAT IT13151190017. All rights reserved.",
+    "legal": "Legal"
+  },
+  "legal": {
+    "back": "Back to Marscal",
+    "contents": "On this page"
+  },
+  "start": {
+    "eyebrow": "Get started",
+    "title": "Your booking page in two minutes",
+    "text": "Enter your email, confirm the code and connect a calendar.",
+    "cta": "Start free",
+    "note": "No card needed. Hosted in the EU."
+  }
+}

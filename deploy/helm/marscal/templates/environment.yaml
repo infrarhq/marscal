@@ -1,0 +1,17 @@
+{{- if not .Values.existingSecret }}
+{{- $s := .Values.secrets }}
+{{- range $key := list "DATABASE_URL" "MARSCAL_COOKIE_SECRET" "MARSCAL_ENCRYPTION_KEY" "MARSCAL_METRICS_TOKEN" "SMTP_HOST" }}
+{{- $_ := required (printf "Set secrets.%s or existingSecret" $key) (index $s $key) }}
+{{- end }}
+{{- if eq (toString .Values.config.MARSCAL_EMAIL_LOGIN) "true" }}
+{{- $_ := required "Set config.MARSCAL_ADMIN_EMAILS" .Values.config.MARSCAL_ADMIN_EMAILS }}
+{{- $_ := required "Set config.MARSCAL_EMAIL_LOGIN_DOMAINS" .Values.config.MARSCAL_EMAIL_LOGIN_DOMAINS }}
+{{- else }}
+{{- $_ := required "Configure OIDC or enable email login" $s.OIDC_ISSUER }}
+{{- end }}
+{{- if $s.OIDC_ISSUER }}
+{{- $_ := required "Set config.OIDC_ADMIN_GROUPS" .Values.config.OIDC_ADMIN_GROUPS }}
+{{- $_ := required "Set secrets.OIDC_CLIENT_ID" $s.OIDC_CLIENT_ID }}
+{{- $_ := required "Set secrets.OIDC_CLIENT_SECRET" $s.OIDC_CLIENT_SECRET }}
+{{- end }}
+{{- end }}

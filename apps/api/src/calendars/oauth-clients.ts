@@ -1,0 +1,393 @@
+import { createHash } from "node:crypto";
+import type { Interval } from "@marscal/core";
+import type { OAuthApp } from "../config.js";
+import {
+  CalendarAuthError,
+  type CalendarClient,
+  type CalendarEvent,
+  CalendarProviderError,
+  type OAuthCredentials,
+  type RemoteCalendar,
+} from "./types.js";
+
+type Persist = (creds: OAuthCredentials) => Promise<void>;
+
+interface TokenResponse {
+  access_token: string;
+  refresh_token?: string;
+  expires_in: number;
+  id_token?: string;
+}
+
+async function postForm(url: string, params: Record<string, string>): Promise<TokenResponse> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const body = (await res.json().catch(() => ({}))) as TokenResponse & {
+    error?: string;
+    error_description?: string;
+  };
+  if (!res.ok) {
+    const msg = body.error_description ?? body.error ?? `HTTP ${res.status}`;
+    throw body.error === "invalid_grant" ? new CalendarAuthError(msg) : new Error(msg);
+  }
+  return body;
+}
+
+function credsFrom(t: TokenResponse, previousRefresh?: string): OAuthCredentials {
+  return {
+    accessToken: t.access_token,
+    refreshToken: t.refresh_token ?? previousRefresh ?? "",
+    expiresAt: Date.now() + (t.expires_in - 60) * 1000,
+  };
+}
+
+/** Shared token handling: refreshes shortly before expiry and persists new tokens. */
+abstract class OAuthCalendarClient implements CalendarClient {
+  constructor(
+    protected creds: OAuthCredentials,
+    private readonly persist: Persist,
+  ) {}
+
+  protected abstract refresh(refreshToken: string): Promise<TokenResponse>;
+  abstract listCalendars(): Promise<RemoteCalendar[]>;
+  abstract busy(calendarIds: string[], range: Interval, zone: string): Promise<Interval[]>;
+  abstract createEvent(calendarId: string, event: CalendarEvent): Promise<string>;
+  abstract deleteEvent(calendarId: string, externalId: string): Promise<void>;
+
+  protected async token(): Promise<string> {
+    if (Date.now() < this.creds.expiresAt) return this.creds.accessToken;
+    if (!this.creds.refreshToken)
+      throw new CalendarAuthError("Connection expired; reconnect the calendar");
+    this.creds = credsFrom(await this.refresh(this.creds.refreshToken), this.creds.refreshToken);
+    await this.persist(this.creds);
+    return this.creds.accessToken;
+  }
+
+  protected async api<T>(url: string, init: RequestInit = {}): Promise<T> {
+    const res = await fetch(url, {
+      ...init,
+      headers: {
+        authorization: `Bearer ${await this.token()}`,
+        "content-type": "application/json",
+        ...init.headers,
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status === 401) throw new CalendarAuthError("The provider rejected the access token");
+    if (res.status === 204 || res.status === 404 || res.status === 410) return undefined as T;
+    if (!res.ok)
+      throw new CalendarProviderError(
+        res.status,
+        `${init.method ?? "GET"} ${new URL(url).pathname} failed with ${res.status}: ${(await res.text()).slice(0, 300)}`,
+      );
+    return (await res.json()) as T;
+  }
+}
+
+// ── Google Calendar ─────────────────────────────────────────────────────────
+
+const GOOGLE_SCOPES = [
+  "openid",
+  "email",
+  "https://www.googleapis.com/auth/calendar.readonly",
+  "https://www.googleapis.com/auth/calendar.events",
+];
+const GCAL = "https://www.googleapis.com/calendar/v3";
+
+export const google = {
+  authorizeUrl(app: OAuthApp, redirectUri: string, state: string): string {
+    const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    u.search = new URLSearchParams({
+      client_id: app.clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: GOOGLE_SCOPES.join(" "),
+      access_type: "offline",
+      prompt: "consent",
+      state,
+    }).toString();
+    return u.href;
+  },
+  async exchange(
+    app: OAuthApp,
+    redirectUri: string,
+    code: string,
+  ): Promise<{ creds: OAuthCredentials; account: string }> {
+    const t = await postForm("https://oauth2.googleapis.com/token", {
+      code,
+      client_id: app.clientId,
+      client_secret: app.clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    });
+    const payload = t.id_token
+      ? JSON.parse(Buffer.from(t.id_token.split(".")[1] ?? "", "base64url").toString())
+      : {};
+    return { creds: credsFrom(t), account: payload.email ?? "Google account" };
+  },
+};
+
+export class GoogleCalendarClient extends OAuthCalendarClient {
+  constructor(
+    private readonly app: OAuthApp,
+    creds: OAuthCredentials,
+    persist: Persist,
+  ) {
+    super(creds, persist);
+  }
+
+  protected refresh(refreshToken: string) {
+    return postForm("https://oauth2.googleapis.com/token", {
+      client_id: this.app.clientId,
+      client_secret: this.app.clientSecret,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    });
+  }
+
+  async listCalendars(): Promise<RemoteCalendar[]> {
+    const r = await this.api<{
+      items: { id: string; summary: string; backgroundColor?: string; accessRole: string }[];
+    }>(`${GCAL}/users/me/calendarList?minAccessRole=reader`);
+    return (r?.items ?? []).map((c) => ({
+      externalId: c.id,
+      name: c.summary,
+      color: c.backgroundColor ?? null,
+      readOnly: c.accessRole !== "owner" && c.accessRole !== "writer",
+    }));
+  }
+
+  async busy(calendarIds: string[], range: Interval): Promise<Interval[]> {
+    if (calendarIds.length === 0) return [];
+    const r = await this.api<{
+      calendars: Record<string, { busy: { start: string; end: string }[] }>;
+    }>(`${GCAL}/freeBusy`, {
+      method: "POST",
+      body: JSON.stringify({
+        timeMin: new Date(range.start).toISOString(),
+        timeMax: new Date(range.end).toISOString(),
+        items: calendarIds.map((id) => ({ id })),
+      }),
+    });
+    return Object.values(r?.calendars ?? {}).flatMap((c) =>
+      (c.busy ?? []).map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
+    );
+  }
+
+  async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {
+    const r = await this.api<{ id: string }>(
+      `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events?sendUpdates=none`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          summary: e.title,
+          description: e.description,
+          location: e.location,
+          start: { dateTime: e.start.toISOString() },
+          end: { dateTime: e.end.toISOString() },
+        }),
+      },
+    );
+    return r.id;
+  }
+
+  async deleteEvent(calendarId: string, externalId: string): Promise<void> {
+    await this.api(
+      `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(externalId)}?sendUpdates=none`,
+      {
+        method: "DELETE",
+      },
+    );
+  }
+
+  async createConference(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
+    const id = createHash("sha256").update(key).digest("hex");
+    const base = `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events`;
+    type Conference = {
+      id: string;
+      hangoutLink?: string;
+      conferenceData?: { entryPoints?: { entryPointType: string; uri: string }[] };
+    };
+    let result: Conference;
+    if (externalId)
+      result = await this.api<Conference>(`${base}/${encodeURIComponent(externalId)}`);
+    else {
+      try {
+        result = await this.api<Conference>(`${base}?sendUpdates=none&conferenceDataVersion=1`, {
+          method: "POST",
+          body: JSON.stringify({
+            id,
+            summary: e.title,
+            description: e.description,
+            start: { dateTime: e.start.toISOString() },
+            end: { dateTime: e.end.toISOString() },
+            conferenceData: {
+              createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } },
+            },
+          }),
+        });
+      } catch (err) {
+        if (!(err instanceof CalendarProviderError) || err.status !== 409) throw err;
+        result = await this.api<Conference>(`${base}/${id}`);
+      }
+    }
+    if (!result?.id) throw new Error("Google Calendar did not return the conference event");
+    return {
+      externalId: result.id,
+      joinUrl:
+        result.hangoutLink ??
+        result.conferenceData?.entryPoints?.find((p) => p.entryPointType === "video")?.uri ??
+        null,
+    };
+  }
+}
+
+// ── Microsoft 365 / Outlook ─────────────────────────────────────────────────
+
+const MS_SCOPES = ["offline_access", "openid", "email", "User.Read", "Calendars.ReadWrite"];
+const GRAPH = "https://graph.microsoft.com/v1.0";
+
+export const microsoft = {
+  authorizeUrl(app: OAuthApp & { tenant: string }, redirectUri: string, state: string): string {
+    const u = new URL(`https://login.microsoftonline.com/${app.tenant}/oauth2/v2.0/authorize`);
+    u.search = new URLSearchParams({
+      client_id: app.clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: MS_SCOPES.join(" "),
+      state,
+    }).toString();
+    return u.href;
+  },
+  async exchange(
+    app: OAuthApp & { tenant: string },
+    redirectUri: string,
+    code: string,
+  ): Promise<{ creds: OAuthCredentials; account: string }> {
+    const t = await postForm(`https://login.microsoftonline.com/${app.tenant}/oauth2/v2.0/token`, {
+      code,
+      client_id: app.clientId,
+      client_secret: app.clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+      scope: MS_SCOPES.join(" "),
+    });
+    const me = (await (
+      await fetch(`${GRAPH}/me`, {
+        headers: { authorization: `Bearer ${t.access_token}` },
+        signal: AbortSignal.timeout(10_000),
+      })
+    ).json()) as {
+      mail?: string;
+      userPrincipalName?: string;
+    };
+    return { creds: credsFrom(t), account: me.mail ?? me.userPrincipalName ?? "Microsoft account" };
+  },
+};
+
+export class MicrosoftCalendarClient extends OAuthCalendarClient {
+  constructor(
+    private readonly app: OAuthApp & { tenant: string },
+    creds: OAuthCredentials,
+    persist: Persist,
+  ) {
+    super(creds, persist);
+  }
+
+  protected refresh(refreshToken: string) {
+    return postForm(`https://login.microsoftonline.com/${this.app.tenant}/oauth2/v2.0/token`, {
+      client_id: this.app.clientId,
+      client_secret: this.app.clientSecret,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+      scope: MS_SCOPES.join(" "),
+    });
+  }
+
+  async listCalendars(): Promise<RemoteCalendar[]> {
+    const r = await this.api<{
+      value: { id: string; name: string; hexColor?: string; canEdit: boolean }[];
+    }>(`${GRAPH}/me/calendars`);
+    return (r?.value ?? []).map((c) => ({
+      externalId: c.id,
+      name: c.name,
+      color: c.hexColor || null,
+      readOnly: !c.canEdit,
+    }));
+  }
+
+  async busy(calendarIds: string[], range: Interval): Promise<Interval[]> {
+    const start = new Date(range.start).toISOString();
+    const end = new Date(range.end).toISOString();
+    const lists = await Promise.all(
+      calendarIds.map((id) =>
+        this.api<{
+          value: {
+            start: { dateTime: string };
+            end: { dateTime: string };
+            showAs: string;
+            isCancelled: boolean;
+          }[];
+        }>(
+          `${GRAPH}/me/calendars/${encodeURIComponent(id)}/calendarView?startDateTime=${start}&endDateTime=${end}&$select=start,end,showAs,isCancelled&$top=500`,
+          { headers: { Prefer: 'outlook.timezone="UTC"' } },
+        ),
+      ),
+    );
+    return lists
+      .flatMap((l) => l?.value ?? [])
+      .filter((e) => !e.isCancelled && e.showAs !== "free")
+      .map((e) => ({
+        start: Date.parse(`${e.start.dateTime}Z`),
+        end: Date.parse(`${e.end.dateTime}Z`),
+      }));
+  }
+
+  async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {
+    const r = await this.api<{ id: string }>(
+      `${GRAPH}/me/calendars/${encodeURIComponent(calendarId)}/events`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          subject: e.title,
+          body: { contentType: "text", content: e.description },
+          start: { dateTime: e.start.toISOString().replace("Z", ""), timeZone: "UTC" },
+          end: { dateTime: e.end.toISOString().replace("Z", ""), timeZone: "UTC" },
+          location: { displayName: e.location },
+        }),
+      },
+    );
+    return r.id;
+  }
+
+  async deleteEvent(_calendarId: string, externalId: string): Promise<void> {
+    await this.api(`${GRAPH}/me/events/${encodeURIComponent(externalId)}`, { method: "DELETE" });
+  }
+
+  async createConference(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
+    type Conference = { id: string; onlineMeeting?: { joinUrl?: string } };
+    const result = externalId
+      ? await this.api<Conference>(`${GRAPH}/me/events/${encodeURIComponent(externalId)}`)
+      : await this.api<Conference>(
+          `${GRAPH}/me/calendars/${encodeURIComponent(calendarId)}/events`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              subject: e.title,
+              body: { contentType: "text", content: e.description },
+              start: { dateTime: e.start.toISOString().replace("Z", ""), timeZone: "UTC" },
+              end: { dateTime: e.end.toISOString().replace("Z", ""), timeZone: "UTC" },
+              transactionId: key,
+              isOnlineMeeting: true,
+              onlineMeetingProvider: "teamsForBusiness",
+            }),
+          },
+        );
+    if (!result?.id) throw new Error("Microsoft Calendar did not return the conference event");
+    return { externalId: result.id, joinUrl: result.onlineMeeting?.joinUrl ?? null };
+  }
+}

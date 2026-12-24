@@ -1,0 +1,722 @@
+/* Insights dashboard (Figma App / Insights 1708:6482). Tokens only, see styles.css. */
+
+/* ── Report head: headline figure on the left, filters on the right ── */
+/* The page title is the breadcrumb on wide screens; phones (no breadcrumb) show it. */
+.ins-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ins-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-16) var(--space-24);
+  margin-bottom: var(--space-20);
+}
+.ins-headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 420px;
+}
+.ins-headline-figure {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-16);
+  min-width: 0;
+}
+.ins-headline-figure .figure-xl {
+  color: var(--text);
+  flex: none;
+}
+.ins-sentence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+  min-width: 0;
+}
+.ins-sentence-text {
+  font: var(--type-display-l);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-wrap: balance;
+}
+.ins-compare {
+  font: var(--type-body);
+  color: var(--text-2);
+  min-height: 20px;
+}
+.ins-compare-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ins-compare-delta.up {
+  color: var(--success);
+}
+.ins-compare-delta svg {
+  flex: none;
+}
+
+.ins-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+}
+.ins-scope {
+  width: 240px;
+  max-width: 100%;
+}
+
+/* ── Range control and popover ── */
+.ins-range .segmented {
+  padding: 4px;
+}
+.ins-range-caret {
+  display: inline-flex;
+  margin-right: -4px;
+  color: var(--icon);
+}
+.ins-range-more {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc-popover.ins-range-pop {
+  width: 640px;
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
+}
+.ins-range-panel {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+.ins-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-8);
+  border-right: 1px solid var(--border);
+}
+.ins-presets button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 32px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-2);
+  font: var(--type-small);
+  text-align: left;
+  cursor: pointer;
+}
+.ins-presets button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.ins-presets button.is-selected {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 500;
+}
+.ins-preset-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  flex: none;
+}
+/* The current choice is the one selection marker in the popover. */
+.ins-presets button.is-selected .ins-preset-dot {
+  background: var(--accent);
+}
+.ins-range-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  min-width: 0;
+}
+.ins-cal {
+  position: relative;
+}
+.ins-cal-nav {
+  position: absolute;
+  inset: -4px 0 auto 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.ins-cal-nav .btn {
+  pointer-events: auto;
+}
+.ins-cal-months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24);
+}
+.ins-cal-title {
+  font: var(--type-small-strong);
+  color: var(--text);
+  text-align: center;
+  line-height: 24px;
+  margin-bottom: var(--space-8);
+  text-transform: capitalize;
+}
+.ins-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+}
+.ins-cal-dow {
+  font: var(--type-caption);
+  color: var(--muted);
+  text-align: center;
+  line-height: 24px;
+  text-transform: capitalize;
+}
+.ins-cal-day {
+  position: relative;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font: var(--type-small);
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+.ins-cal-day:hover {
+  background: var(--surface-2);
+}
+.ins-cal-day.is-today {
+  box-shadow: inset 0 0 0 1px var(--border-hover);
+}
+.ins-cal-day.in-span {
+  background: var(--surface-2);
+  border-radius: 0;
+}
+.ins-cal-day.is-start,
+.ins-cal-day.is-end {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ins-cal-day.is-start.has-end {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+.ins-cal-day.is-end:not(.is-start) {
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+.ins-range-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border);
+}
+.ins-range-fields input {
+  font-variant-numeric: tabular-nums;
+}
+.ins-range-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.ins-range-msg {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.ins-range-msg.is-error {
+  color: var(--danger);
+}
+
+/* ── Body ── */
+.ins-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+.ins-delta {
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ins-delta.up {
+  color: var(--success);
+}
+.ins-review {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--type-small-strong);
+  color: var(--text);
+  text-decoration: none;
+}
+.ins-review:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+.ins-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-20);
+  min-width: 0;
+}
+.ins-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  margin-bottom: 4px;
+}
+.ins-card-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.ins-card-titles h2 {
+  font: var(--type-display-m);
+  color: var(--text);
+}
+.ins-card-titles p {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ins-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  padding-top: 2px;
+}
+.ins-card-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: auto;
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.ins-peak {
+  color: var(--text);
+  font-weight: 500;
+}
+.ins-none {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ins-skel-chart {
+  margin-top: var(--space-8);
+}
+.ins-skel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+}
+
+.ins-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: var(--space-16);
+  align-items: stretch;
+}
+
+/* ── Chart ── */
+.ins-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+  display: inline-block;
+}
+.ins-chart {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+.ins-chart:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.ins-chart svg {
+  display: block;
+  overflow: visible;
+}
+.ins-chart .ins-tick {
+  font-family: var(--data);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--muted);
+}
+.ins-chart .ins-tick.is-active {
+  fill: var(--text);
+  font-weight: 500;
+}
+.ins-chart .ins-baseline {
+  stroke: var(--border-strong);
+}
+.ins-chart .ins-shade {
+  fill: var(--surface-2);
+  opacity: 0.5;
+}
+/* Red is only the hovered or selected column: a faint band and the axis marker. */
+.ins-chart .ins-hover-band {
+  fill: color-mix(in srgb, var(--chart-highlight) 7%, transparent);
+}
+.ins-chart .ins-marker {
+  fill: var(--chart-highlight);
+}
+.ins-chart .ins-hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.ins-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  min-width: 152px;
+  max-width: 240px;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 10px 12px;
+  font: var(--type-caption);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ins-tip-title {
+  font: var(--type-caption-strong);
+}
+.ins-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-inverse-muted);
+}
+.ins-tip-row .grow {
+  flex: 1;
+}
+.ins-tip-value {
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-inverse);
+}
+.ins-tip-total {
+  color: var(--on-inverse);
+}
+.ins-tip .ins-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.ins-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  padding: 0;
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.ins-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ins-legend-value {
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* ── Tables and rankings ── */
+table.ins-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-small);
+}
+.ins-table th {
+  text-align: left;
+  font: var(--type-caption);
+  color: var(--muted);
+  padding: 0 0 var(--space-8);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.ins-table td {
+  padding: 5px 0;
+  vertical-align: middle;
+  color: var(--text);
+}
+/* Air between the header hairline and the first ranked row. */
+.ins-rank tbody::before {
+  content: "";
+  display: table-row;
+  height: 7px;
+}
+.ins-table td:first-child > .truncate {
+  display: block;
+}
+.ins-table .num {
+  text-align: right;
+  font-family: var(--data);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ins-table th.num {
+  font-family: var(--font);
+}
+.ins-table td.num.muted {
+  color: var(--muted);
+}
+.ins-col-count {
+  width: 64px;
+}
+.ins-col-share {
+  width: 116px;
+}
+.ins-col-num {
+  width: 40px;
+}
+.ins-col-pct {
+  width: 52px;
+}
+.ins-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  width: 100%;
+}
+.ins-share-track {
+  width: 64px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+  flex: none;
+}
+.ins-share-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--chart-1);
+}
+.ins-share-pct {
+  min-width: 36px;
+  color: var(--muted);
+}
+
+.ins-hosts td {
+  padding: 6px 0;
+}
+.ins-host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ins-status-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background: var(--surface-3);
+  margin-bottom: var(--space-4);
+}
+.ins-status-bar span {
+  display: block;
+  min-width: 4px;
+}
+
+.ins-day-table {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.ins-day-table table.ins-table {
+  table-layout: auto;
+}
+.ins-day-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding-top: 4px;
+}
+.ins-day-table tbody td {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+}
+.ins-day-table th.num,
+.ins-day-table td.num {
+  padding-left: var(--space-16);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1200px) {
+  .ins-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ins-breakdown > .ins-busiest {
+    grid-column: 1 / -1;
+  }
+}
+/* Six tiles need about 165px each: below that, two rows of three. */
+@media (min-width: 901px) and (max-width: 1340px) {
+  .ins-stack > .stat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ins-stack > .stat-strip > .stat:nth-child(4) {
+    border-left: 0;
+  }
+  .ins-stack > .stat-strip > .stat:nth-child(n + 4) {
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 900px) {
+  .ins-title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    margin-bottom: var(--space-16);
+  }
+  .ins-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ins-headline {
+    flex-basis: auto;
+  }
+  .ins-filters {
+    padding-bottom: 0;
+  }
+  .ins-range {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .ins-range .segmented {
+    width: 100%;
+  }
+  .ins-range .segmented button {
+    flex: 1 1 auto;
+    padding: 0 10px;
+  }
+  .ins-scope {
+    width: 100%;
+  }
+  .ins-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .ins-headline-figure {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .ins-sentence {
+    padding-bottom: 0;
+  }
+  .ins-compare:empty {
+    display: none;
+  }
+  .ins-sentence-text {
+    font: var(--type-display-m);
+  }
+  .mc-popover.ins-range-pop {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    /* A scrim behind the bottom sheet; a tap on it closes the popover. */
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 100vmax var(--overlay);
+  }
+  .ins-range-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ins-presets {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .ins-presets button {
+    background: var(--surface-2);
+  }
+  .ins-presets button:not(.is-selected) .ins-preset-dot {
+    display: none;
+  }
+  .ins-cal-months {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ins-cal-day {
+    height: 40px;
+  }
+  .ins-range-foot {
+    flex-wrap: wrap;
+  }
+  .ins-range-msg {
+    flex-basis: 100%;
+  }
+  .ins-range-foot .btn {
+    flex: 1;
+  }
+  .ins-card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ins-share-track {
+    display: none;
+  }
+  .ins-col-share {
+    width: 56px;
+  }
+}
+
+/* Rows for event types that no longer exist. */
+.ins-table.ins-rank tbody tr.is-deleted td {
+  color: var(--muted);
+}
