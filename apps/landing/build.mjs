@@ -22,6 +22,8 @@ const feedbackWidget = join(src, "vendor/infrar-feedback");
 /** Public origin of the site and of the hosted app. */
 const SITE_URL = (process.env.LANDING_SITE_URL ?? "https://marscal.io").replace(/\/$/, "");
 const APP_URL = (process.env.LANDING_APP_URL ?? "https://app.marscal.io").replace(/\/$/, "");
+/** The Feedback button needs an app that can forward reports: set LANDING_FEEDBACK=true with its key. */
+const FEEDBACK = process.env.LANDING_FEEDBACK === "true";
 /** Public source repository. Empty until the GitHub mirror exists: the footer then has no source link. */
 const SOURCE_URL = (process.env.LANDING_SOURCE_URL ?? "").replace(/\/$/, "");
 
@@ -213,7 +215,11 @@ function render(template, dict, page, assetVersion, legal) {
 async function build() {
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "assets"), { recursive: true });
-  const template = await readFile(join(src, "template.html"), "utf8");
+  const page = await readFile(join(src, "template.html"), "utf8");
+  const template = page.replace(
+    / *<!-- feedback:start -->\n([\s\S]*?) *<!-- feedback:end -->\n/,
+    (_, button) => (FEEDBACK ? button : ""),
+  );
   const legalTemplate = await readFile(join(src, "legal.html"), "utf8");
   const legal = JSON.parse(await readFile(join(src, "legal.json"), "utf8"));
   const legalDocuments = legal.documents;
@@ -240,7 +246,7 @@ async function build() {
   await cp(fonts, join(out, "assets/fonts"), { recursive: true });
   // Infrar's Feedback widget, vendored as is: the script and its stylesheet (the CSP allows no
   // inline style, so the widget loads this file instead of its built-in copy).
-  await cp(feedbackWidget, join(out, "assets/infrar-feedback"), { recursive: true });
+  if (FEEDBACK) await cp(feedbackWidget, join(out, "assets/infrar-feedback"), { recursive: true });
   await cp(join(brandPublic, "favicon.svg"), join(out, "favicon.svg"));
   await cp(join(brandPublic, "brand"), join(out, "assets/brand"), { recursive: true });
   await writeFile(

@@ -11,6 +11,12 @@ contain breaking changes.
   from the published image.
 - Pages answer `HEAD` requests like `GET`, so uptime monitors no longer see a 404.
 
+## [0.1.2] - 2026-12-24
+
+### Changed
+
+- The website shows the feedback button only when built with `LANDING_FEEDBACK=true`.
+
 ## [0.1.1] - 2026-12-24
 
 ### Added
@@ -39,5 +45,6 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.1.2]: https://github.com/infrarhq/marscal/releases/tag/v0.1.2
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
 [0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0
