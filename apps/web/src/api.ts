@@ -18,7 +18,10 @@ import type {
   BookingRequest,
   BookingScope,
   CaldavConnectInput,
+  CalendarReading,
   CalendarsOverview,
+  CalendarsUse,
+  CalendarUse,
   ChangeMeetingLink,
   CheckoutRequest,
   CloudBilling,
@@ -277,6 +280,10 @@ export const api = {
   deleteCalendarConnection: (id: string) => del(`/api/calendars/connections/${id}`),
   updateCalendar: (id: string, checkConflicts: boolean) =>
     patch<CalendarsOverview>(`/api/calendars/${id}`, { checkConflicts }),
+  setCalendarsUse: (calendarIds: string[], use: CalendarUse) =>
+    patch<CalendarsOverview>("/api/calendars", { calendarIds, use } satisfies CalendarsUse),
+  readCalendars: (calendarIds: string[]) =>
+    post<CalendarReading[]>("/api/calendars/readings", { calendarIds }),
   setDestinationCalendar: (calendarId: string | null) =>
     put<CalendarsOverview>("/api/calendars/destination", { calendarId }),
 

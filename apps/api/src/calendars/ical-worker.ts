@@ -2,6 +2,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import type { Interval } from "@marscal/core";
 import ICAL from "ical.js";
 import { DateTime, IANAZone } from "luxon";
+import type { RemoteEvent } from "./types.js";
 
 /**
  * Reads calendar data that strangers write: a calendar server chosen by a member, an event
@@ -12,12 +13,16 @@ import { DateTime, IANAZone } from "luxon";
 
 /** Hard cap on expanded occurrences per recurring event, against runaway rules. */
 const MAX_OCCURRENCES = 20_000;
+/** Longer titles and ids are cut: a stranger can write a book there. */
+const MAX_TEXT = 500;
 
 export interface IcalWork {
   marscalIcal: true;
   documents: string[];
   range: Interval;
   zone: string;
+  /** Titles and ids too, for the review; otherwise only busy intervals. */
+  details: boolean;
 }
 
 function toMillis(time: ICAL.Time, zone: string): number {
@@ -38,11 +43,15 @@ function toMillis(time: ICAL.Time, zone: string): number {
   return time.toJSDate().getTime();
 }
 
-/**
- * Busy intervals from iCalendar data: expands recurrences and exceptions, skips
- * cancelled and transparent ("free") events, and clips to `range`.
- */
+/** Busy intervals from iCalendar data: skips events marked as free and clips to `range`. */
 export function busyFromIcs(data: string, range: Interval, zone: string): Interval[] {
+  return eventsFromIcs(data, range, zone)
+    .filter((e) => e.busy)
+    .map((e) => ({ start: Math.max(e.start, range.start), end: Math.min(e.end, range.end) }));
+}
+
+/** The events that touch `range`: expands recurrences and exceptions, skips cancelled ones. */
+export function eventsFromIcs(data: string, range: Interval, zone: string): RemoteEvent[] {
   let root: ICAL.Component;
   try {
     root = new ICAL.Component(ICAL.parse(data));
@@ -69,21 +78,26 @@ export function busyFromIcs(data: string, range: Interval, zone: string): Interv
     else masters.set(`${Math.random()}`, new ICAL.Event(ex));
   }
 
-  const out: Interval[] = [];
-  const skip = (c: ICAL.Component) =>
-    String(c.getFirstPropertyValue("transp") ?? "").toUpperCase() === "TRANSPARENT" ||
-    String(c.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED";
+  const out: RemoteEvent[] = [];
+  const text = (c: ICAL.Component, name: string) => String(c.getFirstPropertyValue(name) ?? "");
   /** Some servers name a zone without defining it: the name is enough when it is a known one. */
   const zoneOf = (comp: ICAL.Component) => {
     const tzid = comp.getFirstProperty("dtstart")?.getParameter("tzid");
     return typeof tzid === "string" && IANAZone.isValidZone(tzid) ? tzid : zone;
   };
   const push = (start: ICAL.Time, end: ICAL.Time, comp: ICAL.Component) => {
-    if (skip(comp)) return;
+    if (text(comp, "status").toUpperCase() === "CANCELLED") return;
     const s = toMillis(start, zoneOf(comp));
     const e = toMillis(end, zoneOf(comp));
     if (e > range.start && s < range.end)
-      out.push({ start: Math.max(s, range.start), end: Math.min(e, range.end) });
+      out.push({
+        uid: text(comp, "uid").slice(0, MAX_TEXT),
+        title: text(comp, "summary").slice(0, MAX_TEXT),
+        start: s,
+        end: e,
+        allDay: start.isDate,
+        busy: text(comp, "transp").toUpperCase() !== "TRANSPARENT",
+      });
   };
 
   for (const ev of masters.values()) {
@@ -108,6 +122,8 @@ const work = workerData as IcalWork | null;
 if (parentPort && work?.marscalIcal) {
   parentPort.postMessage("ready");
   for (const document of work.documents)
-    parentPort.postMessage(busyFromIcs(document, work.range, work.zone));
+    parentPort.postMessage(
+      (work.details ? eventsFromIcs : busyFromIcs)(document, work.range, work.zone),
+    );
   parentPort.close();
 }

@@ -174,6 +174,11 @@ longer lists is marked, skipped in busy lookups and forgotten after 30 days unle
 the destination. When an account in use keeps failing, its owner gets one email through
 the outbox: after two refused sign ins in a row, or after a day of any other error.
 
+Calendar review reads events only on request, ten calendars at a time, and passes them to
+the browser without storing them. The rules are pure functions in
+`packages/core/src/calendar-review.ts`, which the page runs, so the server never holds
+everything a person has planned. API keys and connected apps cannot use this reading.
+
 ## Identity
 
 - Authorization code flow with PKCE, state and nonce via `openid-client`.

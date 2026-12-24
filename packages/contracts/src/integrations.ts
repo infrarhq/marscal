@@ -27,6 +27,8 @@ export const ConnectedCalendar = T.Object({
   kind: CalendarKind,
   readOnly: T.Boolean(),
   checkConflicts: T.Boolean(),
+  /** Left out of the review. It never blocks bookings. */
+  ignored: T.Boolean(),
   /** Set when the calendar appeared after the account was connected. */
   foundAt: Nullable(IsoDateTime),
   /** The account no longer lists it. */
@@ -50,6 +52,8 @@ export const CalendarsOverview = T.Object({
   destinationCalendarId: Nullable(Uuid),
   videoHost: Nullable(T.String()),
   providers: T.Object({ google: T.Boolean(), microsoft: T.Boolean() }),
+  /** The person can compare their calendars with each other. */
+  review: T.Boolean(),
 });
 export type CalendarsOverview = Static<typeof CalendarsOverview>;
 
@@ -67,6 +71,45 @@ export const CalendarUpdate = T.Object(
   { checkConflicts: T.Boolean() },
   { additionalProperties: false },
 );
+
+/** Busy times block bookings, or the calendar is only listed, or it is left alone. */
+export const CalendarUse = T.Union([T.Literal("block"), T.Literal("show"), T.Literal("ignore")]);
+export type CalendarUse = Static<typeof CalendarUse>;
+
+export const CalendarsUse = T.Object(
+  { calendarIds: T.Array(Uuid, { minItems: 1, maxItems: 1000 }), use: CalendarUse },
+  { additionalProperties: false },
+);
+export type CalendarsUse = Static<typeof CalendarsUse>;
+
+/** Calendars whose events one request can read. */
+export const CALENDARS_PER_READING = 10;
+export const CalendarReadingsInput = T.Object(
+  { calendarIds: T.Array(Uuid, { minItems: 1, maxItems: CALENDARS_PER_READING }) },
+  { additionalProperties: false },
+);
+
+/** What a calendar holds now, for the review. Marscal does not keep it. */
+export const CalendarReading = T.Object({
+  id: Uuid,
+  externalId: T.String(),
+  /** False when the provider refused or did not answer. */
+  readable: T.Boolean(),
+  /** The last event of the past year, when there are no upcoming ones. */
+  lastEventAt: Nullable(IsoDateTime),
+  /** The next three months. */
+  events: T.Array(
+    T.Object({
+      uid: T.String(),
+      title: T.String(),
+      start: IsoDateTime,
+      end: IsoDateTime,
+      allDay: T.Boolean(),
+      busy: T.Boolean(),
+    }),
+  ),
+});
+export type CalendarReading = Static<typeof CalendarReading>;
 
 export const DestinationInput = T.Object(
   { calendarId: Nullable(Uuid) },

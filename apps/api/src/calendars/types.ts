@@ -23,11 +23,22 @@ export interface CalendarEvent {
   end: Date;
 }
 
+/** What the review needs to know about an event: no guests, notes or places. */
+export interface RemoteEvent extends Interval {
+  uid: string;
+  title: string;
+  allDay: boolean;
+  /** Not marked as free and not declined. */
+  busy: boolean;
+}
+
 /** One connected account. Implementations refresh OAuth tokens through `onCredentials`. */
 export interface CalendarClient {
   listCalendars(): Promise<RemoteCalendar[]>;
   /** Busy intervals across the given calendars. `zone` resolves all-day and floating events. */
   busy(calendarIds: string[], range: Interval, zone: string): Promise<Interval[]>;
+  /** The events of one calendar, repeating ones as separate dates. Fails when it is gone. */
+  events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]>;
   /** Writes an event; returns the provider's id for later deletion. */
   createEvent(calendarId: string, event: CalendarEvent): Promise<string>;
   deleteEvent(calendarId: string, externalId: string): Promise<void>;

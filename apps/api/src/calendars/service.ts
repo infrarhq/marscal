@@ -1,5 +1,5 @@
-import { meetingLinkUrl } from "@marscal/contracts";
-import type { Interval } from "@marscal/core";
+import { type CalendarReading, type CalendarUse, meetingLinkUrl } from "@marscal/contracts";
+import { DAY, type Interval } from "@marscal/core";
 import type { FastifyBaseLogger } from "fastify";
 import type { Config } from "../config.js";
 import { type Db, type Queryable, withTx } from "../db/pool.js";
@@ -34,6 +34,10 @@ const CONNECTION = "cc.id, cc.user_id, cc.provider, cc.credentials";
 /** Calls slower than this are treated as failures so booking pages stay fast. */
 const PROVIDER_TIMEOUT_MS = 8000;
 const LIST_TIMEOUT_MS = 15_000;
+const READ_TIMEOUT_MS = 20_000;
+/** What the review looks at: the next three months, or the past year of a quiet calendar. */
+const REVIEW_AHEAD = 90 * DAY;
+const REVIEW_BACK = 365 * DAY;
 /** Accounts one replica checks in one go; the others wait for the next. */
 const CHECKS = 100;
 
@@ -365,6 +369,65 @@ export class CalendarService {
       }),
     );
     return out;
+  }
+
+  // ── Reviewing calendars ─────────────────────────────────────────────────
+
+  /**
+   * Reads what the person's own calendars hold, for the review they asked for. Nothing is
+   * stored or logged. A calendar that cannot be read says so and does not stop the others.
+   */
+  async readCalendarsOf(userId: string, calendarIds: string[]): Promise<CalendarReading[]> {
+    const { rows } = await this.db.query<
+      ConnectionRow & { calendar_id: string; external_id: string; timezone: string }
+    >(
+      `SELECT ${CONNECTION}, c.id AS calendar_id, c.external_id, u.timezone
+         FROM calendars c JOIN calendar_connections cc ON cc.id = c.connection_id
+         JOIN users u ON u.id = cc.user_id
+        WHERE cc.user_id = $1 AND c.id = ANY($2) AND c.missing_since IS NULL`,
+      [userId, calendarIds],
+    );
+    // One client for each account: its calendars share a renewed token.
+    const clients = new Map<string, CalendarClient>();
+    const now = Date.now();
+    return Promise.all(
+      rows.map(async (row) => {
+        const reading = { id: row.calendar_id, externalId: row.external_id };
+        try {
+          const client = clients.get(row.id) ?? this.clientFor(row);
+          clients.set(row.id, client);
+          const read = (range: Interval) =>
+            withTimeout(client.events(row.external_id, range, row.timezone), READ_TIMEOUT_MS);
+          const events = await read({ start: now, end: now + REVIEW_AHEAD });
+          const past = events.length ? [] : await read({ start: now - REVIEW_BACK, end: now });
+          const last = past.reduce((latest, e) => Math.max(latest, e.start), 0);
+          return {
+            ...reading,
+            readable: true,
+            lastEventAt: last ? new Date(last).toISOString() : null,
+            events: events.map((e) => ({
+              ...e,
+              start: new Date(e.start).toISOString(),
+              end: new Date(e.end).toISOString(),
+            })),
+          };
+        } catch (err) {
+          this.log.warn({ err, connectionId: row.id }, "calendar could not be read for review");
+          return { ...reading, readable: false, lastEventAt: null, events: [] };
+        }
+      }),
+    );
+  }
+
+  /** Returns how many of these calendars are the person's; the others stay as they are. */
+  async useCalendars(userId: string, calendarIds: string[], use: CalendarUse): Promise<number> {
+    const { rowCount } = await this.db.query(
+      `UPDATE calendars c SET check_conflicts = $3 = 'block', ignored = $3 = 'ignore'
+         FROM calendar_connections cc
+        WHERE cc.id = c.connection_id AND cc.user_id = $1 AND c.id = ANY($2)`,
+      [userId, calendarIds, use],
+    );
+    return rowCount ?? 0;
   }
 
   // ── Writing bookings into calendars ─────────────────────────────────────

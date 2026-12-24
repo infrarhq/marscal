@@ -1,10 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eventsFromDocuments } from "./calendars/ical-busy.js";
 import { GoogleCalendarClient, MicrosoftCalendarClient } from "./calendars/oauth-clients.js";
 import {
   CalendarAuthError,
   type CalendarClient,
   type OAuthCredentials,
   type RemoteCalendar,
+  type RemoteEvent,
 } from "./calendars/types.js";
 import { client, createHarness, databaseAvailable, type Harness } from "./test/harness.js";
 
@@ -94,6 +96,129 @@ describe("people with many calendars", () => {
   });
 });
 
+describe("events for the review", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const range = { start: Date.parse("2027-01-01T00:00Z"), end: Date.parse("2027-04-01T00:00Z") };
+  const iso = (e: RemoteEvent) => [
+    e.title,
+    new Date(e.start).toISOString(),
+    new Date(e.end).toISOString(),
+    e.allDay,
+    e.busy,
+  ];
+  const expected = [
+    ["Call", "2027-01-11T09:00:00.000Z", "2027-01-11T10:00:00.000Z", false, true],
+    // Midnight in Rome, whatever the provider writes.
+    ["Trip", "2027-01-11T23:00:00.000Z", "2027-01-12T23:00:00.000Z", true, false],
+    ["No", "2027-01-13T09:00:00.000Z", "2027-01-13T10:00:00.000Z", false, false],
+  ];
+
+  it("asks Google for titles and times only, not for guests, notes or places", async () => {
+    let asked = new URLSearchParams();
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked = new URL(url).searchParams;
+      const timed = (day: number) => ({
+        start: { dateTime: `2027-01-${day}T10:00:00+01:00` },
+        end: { dateTime: `2027-01-${day}T11:00:00+01:00` },
+      });
+      return Response.json({
+        items: [
+          { iCalUID: "1", summary: "Call", ...timed(11) },
+          {
+            iCalUID: "2",
+            summary: "Trip",
+            start: { date: "2027-01-12" },
+            end: { date: "2027-01-13" },
+            transparency: "transparent",
+          },
+          {
+            iCalUID: "3",
+            summary: "No",
+            ...timed(13),
+            attendees: [{ self: true, responseStatus: "declined" }],
+          },
+        ],
+      });
+    });
+    const google = new GoogleCalendarClient(app, creds, async () => {});
+    expect((await google.events("a", range, "Europe/Rome")).map(iso)).toEqual(expected);
+    expect(asked.get("fields")).not.toMatch(/description|location|email/);
+  });
+
+  it("asks Microsoft for the same", async () => {
+    let asked = "";
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked = new URL(url).searchParams.get("$select") ?? "";
+      const at = (day: number, hour: string) => ({ dateTime: `2027-01-${day}T${hour}:00.0000000` });
+      const timed = (day: number) => ({ start: at(day, "09:00"), end: at(day, "10:00") });
+      const more = { isAllDay: false, isCancelled: false, showAs: "busy" };
+      return Response.json({
+        value: [
+          { ...more, iCalUId: "1", subject: "Call", ...timed(11) },
+          {
+            ...more,
+            iCalUId: "2",
+            subject: "Trip",
+            start: at(12, "00:00"),
+            end: at(13, "00:00"),
+            isAllDay: true,
+            showAs: "free",
+          },
+          {
+            ...more,
+            iCalUId: "3",
+            subject: "No",
+            ...timed(13),
+            responseStatus: { response: "declined" },
+          },
+          { ...more, iCalUId: "4", subject: "Gone", ...timed(14), isCancelled: true },
+        ],
+      });
+    });
+    const outlook = new MicrosoftCalendarClient(app, creds, async () => {});
+    expect((await outlook.events("a", range, "Europe/Rome")).map(iso)).toEqual(expected);
+    expect(asked).not.toMatch(/body|location|attendees|organizer/);
+  });
+
+  it("reads titles from iCalendar data", async () => {
+    const lines = (...more: string[]) =>
+      ["BEGIN:VCALENDAR", "VERSION:2.0", ...more, "END:VCALENDAR"].join("\r\n");
+    const item = (uid: string, title: string, ...more: string[]) => [
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `SUMMARY:${title}`,
+      ...more,
+      "END:VEVENT",
+    ];
+    const found = await eventsFromDocuments(
+      [
+        lines(...item("1", "Call", "DTSTART:20270111T090000Z", "DTEND:20270111T100000Z")),
+        lines(
+          ...item("2", "Trip", "DTSTART;VALUE=DATE:20270112", "DTEND;VALUE=DATE:20270113"),
+        ).replace("SUMMARY", "TRANSP:TRANSPARENT\r\nSUMMARY"),
+      ],
+      range,
+      "Europe/Rome",
+    );
+    expect(found.map(iso)).toEqual(expected.slice(0, 2));
+  });
+
+  it("says when a calendar is gone, and renews one token for calls made together", async () => {
+    let renewals = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.includes("/token")) return new Response("", { status: 404 });
+      renewals++;
+      return Response.json({ access_token: "b", expires_in: 3600 });
+    });
+    const google = new GoogleCalendarClient(app, { ...creds, expiresAt: 0 }, async () => {});
+    const answers = await Promise.allSettled(
+      ["a", "b"].map((id) => google.events(id, range, "UTC")),
+    );
+    expect(answers.map((a) => a.status)).toEqual(["rejected", "rejected"]);
+    expect(renewals).toBe(1);
+  });
+});
+
 describe.skipIf(!(await databaseAvailable()))("background check of connected accounts", () => {
   let h: Harness;
   let host: ReturnType<typeof client>;
@@ -101,6 +226,7 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
   let list: RemoteCalendar[];
   let failure: Error | undefined;
   let asked: string[] = [];
+  let events: (calendarId: string, past: boolean) => RemoteEvent[] = () => [];
   const calendar = (name: string, more: Partial<RemoteCalendar> = {}): RemoteCalendar => ({
     externalId: name.toLowerCase(),
     name,
@@ -112,7 +238,10 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
 
   beforeAll(async () => {
     h = await createHarness({
-      config: { google: { clientId: "id", clientSecret: "secret" } },
+      config: {
+        google: { clientId: "id", clientSecret: "secret" },
+        calendarReview: ["ada@example.com"],
+      },
       calendarClientFactory: (): CalendarClient => ({
         listCalendars: async () => {
           if (failure) throw failure;
@@ -122,6 +251,7 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
           asked = ids;
           return [];
         },
+        events: async (calendarId, range) => events(calendarId, range.end <= Date.now()),
         createEvent: async () => "event",
         deleteEvent: async () => {},
       }),
@@ -134,6 +264,7 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
     await h.db.query("DELETE FROM jobs");
     h.mailer.sent.length = 0;
     failure = undefined;
+    events = () => [];
     list = [calendar("Work"), calendar("Bob", { kind: "shared", readOnly: true })];
     id = await connect();
   });
@@ -163,6 +294,7 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
       id: string;
       name: string;
       checkConflicts: boolean;
+      ignored: boolean;
       foundAt: string | null;
       missing: boolean;
     }[];
@@ -284,6 +416,71 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
     list = [calendar("Elsewhere")];
     await connect();
     expect((await host("GET", "/api/calendars")).body.connections).toHaveLength(2);
+  });
+
+  it("reads calendars for the review, and one that fails does not stop the others", async () => {
+    list.push(calendar("Quiet"), calendar("Broken"));
+    await later();
+    const start = Date.now() + 3_600_000;
+    const event = { uid: "1", title: "Call", start, end: start + 1, allDay: false, busy: true };
+    events = (calendarId, past) => {
+      if (calendarId === "broken") throw new Error("503");
+      if (calendarId === "quiet") return past ? [{ ...event, start: 86_400_000 }] : [];
+      return [event];
+    };
+    const mine = await calendars();
+    const res = await host("POST", "/api/calendars/readings", {
+      calendarIds: mine.map((c) => c.id),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    const read = new Map(
+      res.body.map((r: { externalId: string }) => [r.externalId, r] as [string, unknown]),
+    );
+    expect(read.get("work")).toMatchObject({
+      readable: true,
+      lastEventAt: null,
+      events: [{ title: "Call", start: new Date(start).toISOString() }],
+    });
+    expect(read.get("quiet")).toMatchObject({
+      readable: true,
+      events: [],
+      lastEventAt: "1970-01-02T00:00:00.000Z",
+    });
+    expect(read.get("broken")).toMatchObject({ readable: false, events: [] });
+  });
+
+  it("keeps the review to the people it is on for, in the browser, and to their calendars", async () => {
+    const calendarIds = (await calendars()).map((c) => c.id);
+    expect((await host("GET", "/api/calendars")).body.review).toBe(true);
+    const key = (await host("POST", "/api/api-keys", { name: "script" })).body;
+    const script = client(h, key.key ?? key.token);
+    expect((await script("GET", "/api/calendars")).status).toBe(200);
+    expect((await script("POST", "/api/calendars/readings", { calendarIds })).status).toBe(403);
+
+    const eve = client(h, await h.login({ subject: "eve", email: "eve@example.com" }));
+    expect((await eve("GET", "/api/calendars")).body.review).toBe(false);
+    expect((await eve("POST", "/api/calendars/readings", { calendarIds })).status).toBe(404);
+    expect((await eve("PATCH", "/api/calendars", { calendarIds, use: "ignore" })).status).toBe(404);
+    expect((await calendars()).some((c) => c.ignored)).toBe(false);
+  });
+
+  it("changes many calendars at once, and an ignored one never blocks", async () => {
+    const all = await calendars();
+    const calendarIds = all.map((c) => c.id);
+    const use = async (value: string) => {
+      const res = await host("PATCH", "/api/calendars", { calendarIds, use: value });
+      expect(res.status).toBe(200);
+      return res.body.connections[0].calendars.map(
+        (c: { checkConflicts: boolean; ignored: boolean }) => [c.checkConflicts, c.ignored],
+      );
+    };
+    expect(await use("ignore")).toEqual(all.map(() => [false, true]));
+    expect(await use("show")).toEqual(all.map(() => [false, false]));
+    expect(await use("block")).toEqual(all.map(() => [true, false]));
+    await use("ignore");
+    await host("PATCH", `/api/calendars/${calendarIds[0]}`, { checkConflicts: true });
+    expect((await calendars()).find((c) => c.id === calendarIds[0])?.ignored).toBe(false);
   });
 
   it("signs in again to the account being reconnected, and only to one's own", async () => {

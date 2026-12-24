@@ -1,6 +1,9 @@
 import {
   CaldavConnectInput,
+  CalendarReading,
+  CalendarReadingsInput,
   CalendarsOverview,
+  CalendarsUse,
   CalendarUpdate,
   DestinationInput,
   meetingLinkUrl,
@@ -9,9 +12,10 @@ import {
 import { Type as T } from "@sinclair/typebox";
 import type { AppDeps, TypedApp } from "../app.js";
 import { requireUser } from "../auth/guard.js";
+import type { SessionUser } from "../auth/sessions.js";
 import { google, microsoft } from "../calendars/oauth-clients.js";
 import { audit } from "../lib/audit.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { badRequest, forbidden, notFound } from "../lib/errors.js";
 
 const OAUTH_COOKIE = "marscal_cal_oauth";
 
@@ -23,11 +27,14 @@ export async function calendarRoutes(
   const redirectUri = (provider: string) =>
     `${config.publicUrl}/api/calendars/${provider}/callback`;
 
-  async function overview(userId: string) {
+  const reviewers = new Set(config.calendarReview);
+  const canReview = (email: string) => reviewers.has("*") || reviewers.has(email.toLowerCase());
+
+  async function overview({ id: userId, email }: Pick<SessionUser, "id" | "email">) {
     const { rows } = await db.query(
       `SELECT cc.id, cc.provider, cc.account, cc.status, cc.last_error AS "lastError", cc.last_synced_at AS "lastSyncedAt",
               COALESCE(json_agg(json_build_object('id', c.id, 'name', c.name, 'color', c.color, 'kind', c.kind,
-                       'readOnly', c.read_only, 'checkConflicts', c.check_conflicts, 'foundAt', c.found_at,
+                       'readOnly', c.read_only, 'checkConflicts', c.check_conflicts, 'ignored', c.ignored, 'foundAt', c.found_at,
                        'missing', c.missing_since IS NOT NULL) ORDER BY c.name) FILTER (WHERE c.id IS NOT NULL), '[]') AS calendars
          FROM calendar_connections cc LEFT JOIN calendars c ON c.connection_id = cc.id
         WHERE cc.user_id = $1 GROUP BY cc.id ORDER BY cc.created_at`,
@@ -42,11 +49,39 @@ export async function calendarRoutes(
       destinationCalendarId: dest.rows[0]?.destination_calendar_id ?? null,
       videoHost: meetingLinkUrl(config.videoUrlTemplate)?.hostname ?? null,
       providers: { google: !!config.google, microsoft: !!config.microsoft },
+      review: canReview(email),
     };
   }
 
   app.get("/api/calendars", { schema: { response: { 200: CalendarsOverview } } }, async (req) =>
-    overview(requireUser(req).id),
+    overview(requireUser(req)),
+  );
+
+  app.patch(
+    "/api/calendars",
+    { schema: { body: CalendarsUse, response: { 200: CalendarsOverview } } },
+    async (req) => {
+      const user = requireUser(req);
+      if (!(await calendars.useCalendars(user.id, req.body.calendarIds, req.body.use)))
+        throw notFound("Calendar");
+      return overview(user);
+    },
+  );
+
+  // Titles and times of the person's events, only for the page where they compare calendars.
+  app.post(
+    "/api/calendars/readings",
+    {
+      schema: { body: CalendarReadingsInput, response: { 200: T.Array(CalendarReading) } },
+      config: { rateLimit: { max: 200, timeWindow: "1 minute" } },
+    },
+    async (req, reply) => {
+      const user = requireUser(req);
+      if (user.viaApiKey) throw forbidden("Sign in to review your calendars");
+      if (!canReview(user.email)) throw notFound("Calendar review");
+      reply.header("cache-control", "no-store");
+      return calendars.readCalendarsOf(user.id, req.body.calendarIds);
+    },
   );
 
   app.post(
@@ -68,7 +103,7 @@ export async function calendarRoutes(
         { type: "calendar_connection", id },
         { provider: "caldav", server: new URL(serverUrl).host },
       );
-      return reply.code(201).send(await overview(user.id));
+      return reply.code(201).send(await overview(user));
     },
   );
 
@@ -163,7 +198,7 @@ export async function calendarRoutes(
       );
       if (!owned.rowCount) throw notFound("Calendar connection");
       await calendars.refreshConnection(req.params.id);
-      return overview(user.id);
+      return overview(user);
     },
   );
 
@@ -194,12 +229,12 @@ export async function calendarRoutes(
     async (req) => {
       const user = requireUser(req);
       const { rowCount } = await db.query(
-        `UPDATE calendars c SET check_conflicts = $3 FROM calendar_connections cc
+        `UPDATE calendars c SET check_conflicts = $3, ignored = c.ignored AND NOT $3 FROM calendar_connections cc
         WHERE c.id = $1 AND cc.id = c.connection_id AND cc.user_id = $2`,
         [req.params.id, user.id, req.body.checkConflicts],
       );
       if (!rowCount) throw notFound("Calendar");
-      return overview(user.id);
+      return overview(user);
     },
   );
 
@@ -222,7 +257,7 @@ export async function calendarRoutes(
       ]);
       // The new destination receives the upcoming bookings, and they leave the former one.
       await calendars.reconcileDestinations(user.id);
-      return overview(user.id);
+      return overview(user);
     },
   );
 }

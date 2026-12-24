@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Interval } from "@marscal/core";
+import { DateTime } from "luxon";
 import type { OAuthApp } from "../config.js";
 import {
   CalendarAuthError,
@@ -8,6 +9,7 @@ import {
   CalendarProviderError,
   type OAuthCredentials,
   type RemoteCalendar,
+  type RemoteEvent,
 } from "./types.js";
 
 type Persist = (creds: OAuthCredentials) => Promise<void>;
@@ -37,6 +39,8 @@ async function postForm(url: string, params: Record<string, string>): Promise<To
   return body;
 }
 
+const gone = () => new CalendarProviderError(404, "The calendar no longer exists");
+
 function credsFrom(t: TokenResponse, previousRefresh?: string): OAuthCredentials {
   return {
     accessToken: t.access_token,
@@ -55,11 +59,22 @@ abstract class OAuthCalendarClient implements CalendarClient {
   protected abstract refresh(refreshToken: string): Promise<TokenResponse>;
   abstract listCalendars(): Promise<RemoteCalendar[]>;
   abstract busy(calendarIds: string[], range: Interval, zone: string): Promise<Interval[]>;
+  abstract events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]>;
   abstract createEvent(calendarId: string, event: CalendarEvent): Promise<string>;
   abstract deleteEvent(calendarId: string, externalId: string): Promise<void>;
 
+  private renewal: Promise<string> | undefined;
+
+  /** Calls made at the same time share one renewal. */
   protected async token(): Promise<string> {
     if (Date.now() < this.creds.expiresAt) return this.creds.accessToken;
+    this.renewal ??= this.renew().finally(() => {
+      this.renewal = undefined;
+    });
+    return this.renewal;
+  }
+
+  private async renew(): Promise<string> {
     if (!this.creds.refreshToken)
       throw new CalendarAuthError("Connection expired; reconnect the calendar");
     this.creds = credsFrom(await this.refresh(this.creds.refreshToken), this.creds.refreshToken);
@@ -155,14 +170,17 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
     });
   }
 
-  /** Every page of a list. */
-  private async pages<T>(path: string, params: Record<string, string>): Promise<T[]> {
+  /** Every page of a list, or undefined when what it belongs to is gone. */
+  private async pages<T>(path: string, params: Record<string, string>): Promise<T[] | undefined> {
     const out: T[] = [];
     for (let pageToken = ""; ; ) {
       const query = new URLSearchParams({ ...params, ...(pageToken ? { pageToken } : {}) });
-      const r = await this.api<{ items?: T[]; nextPageToken?: string }>(`${GCAL}${path}?${query}`);
-      for (const item of r?.items ?? []) out.push(item);
-      if (!r?.nextPageToken) return out;
+      const r = await this.api<{ items?: T[]; nextPageToken?: string } | undefined>(
+        `${GCAL}${path}?${query}`,
+      );
+      if (!r) return undefined;
+      for (const item of r.items ?? []) out.push(item);
+      if (!r.nextPageToken) return out;
       pageToken = r.nextPageToken;
     }
   }
@@ -180,7 +198,7 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
       showHidden: "true",
       maxResults: "250",
     });
-    return items.map((c) => ({
+    return (items ?? []).map((c) => ({
       externalId: c.id,
       name: c.summaryOverride ?? c.summary,
       color: c.backgroundColor ?? null,
@@ -220,6 +238,40 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
       .flatMap((c) =>
         (c.busy ?? []).map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
       );
+  }
+
+  async events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]> {
+    type Moment = { date?: string; dateTime?: string };
+    const items = await this.pages<{
+      iCalUID: string;
+      summary?: string;
+      start: Moment;
+      end: Moment;
+      transparency?: string;
+      attendees?: { self?: boolean; responseStatus?: string }[];
+    }>(`/calendars/${encodeURIComponent(calendarId)}/events`, {
+      singleEvents: "true",
+      timeMin: new Date(range.start).toISOString(),
+      timeMax: new Date(range.end).toISOString(),
+      maxResults: "2500",
+      // Only the person's own answer comes back, not the guests.
+      maxAttendees: "1",
+      fields:
+        "nextPageToken,items(iCalUID,summary,start,end,transparency,attendees(self,responseStatus))",
+    });
+    if (!items) throw gone();
+    const at = (m: Moment) =>
+      m.dateTime ? Date.parse(m.dateTime) : DateTime.fromISO(m.date ?? "", { zone }).toMillis();
+    return items.map((e) => ({
+      uid: e.iCalUID,
+      title: e.summary ?? "",
+      start: at(e.start),
+      end: at(e.end),
+      allDay: !e.start.dateTime,
+      busy:
+        e.transparency !== "transparent" &&
+        !e.attendees?.some((a) => a.self && a.responseStatus === "declined"),
+    }));
   }
 
   async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {
@@ -360,26 +412,28 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
     });
   }
 
-  /** Every page of a list. */
-  private async pages<T>(first: string, init?: RequestInit): Promise<T[]> {
+  /** Every page of a list, or undefined when what it belongs to is gone. */
+  private async pages<T>(first: string, init?: RequestInit): Promise<T[] | undefined> {
     const out: T[] = [];
     for (let url: string | undefined = first; url; ) {
       const r: { value?: T[]; "@odata.nextLink"?: string } | undefined = await this.api(url, init);
-      for (const item of r?.value ?? []) out.push(item);
-      url = r?.["@odata.nextLink"];
+      if (!r) return undefined;
+      for (const item of r.value ?? []) out.push(item);
+      url = r["@odata.nextLink"];
     }
     return out;
   }
 
   async listCalendars(): Promise<RemoteCalendar[]> {
-    const items = await this.pages<{
-      id: string;
-      name: string;
-      hexColor?: string;
-      canEdit: boolean;
-      isDefaultCalendar?: boolean;
-      owner?: { address?: string };
-    }>(`${GRAPH}/me/calendars`);
+    const items =
+      (await this.pages<{
+        id: string;
+        name: string;
+        hexColor?: string;
+        canEdit: boolean;
+        isDefaultCalendar?: boolean;
+        owner?: { address?: string };
+      }>(`${GRAPH}/me/calendars`)) ?? [];
     const me = items.find((c) => c.isDefaultCalendar)?.owner?.address?.toLowerCase();
     return items.map((c) => {
       const owner = c.owner?.address?.toLowerCase();
@@ -410,12 +464,49 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
       ),
     );
     return lists
-      .flat()
+      .flatMap((events) => events ?? [])
       .filter((e) => !e.isCancelled && e.showAs !== "free")
       .map((e) => ({
         start: Date.parse(`${e.start.dateTime}Z`),
         end: Date.parse(`${e.end.dateTime}Z`),
       }));
+  }
+
+  async events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]> {
+    const query = new URLSearchParams({
+      startDateTime: new Date(range.start).toISOString(),
+      endDateTime: new Date(range.end).toISOString(),
+      $select: "iCalUId,subject,start,end,isAllDay,showAs,isCancelled,responseStatus",
+      $top: "1000",
+    });
+    const items = await this.pages<{
+      iCalUId: string;
+      subject?: string;
+      start: { dateTime: string };
+      end: { dateTime: string };
+      isAllDay: boolean;
+      showAs: string;
+      isCancelled: boolean;
+      responseStatus?: { response?: string };
+    }>(`${GRAPH}/me/calendars/${encodeURIComponent(calendarId)}/calendarView?${query}`, {
+      headers: { Prefer: 'outlook.timezone="UTC"' },
+    });
+    if (!items) throw gone();
+    return items
+      .filter((e) => !e.isCancelled)
+      .map((e) => {
+        // A whole day is a date, not a moment: it starts at midnight where the person is.
+        const at = (m: { dateTime: string }) =>
+          DateTime.fromISO(m.dateTime, { zone: e.isAllDay ? zone : "utc" }).toMillis();
+        return {
+          uid: e.iCalUId,
+          title: e.subject ?? "",
+          start: at(e.start),
+          end: at(e.end),
+          allDay: e.isAllDay,
+          busy: e.showAs !== "free" && e.responseStatus?.response !== "declined",
+        };
+      });
   }
 
   async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {

@@ -1,6 +1,6 @@
 import type { CalendarConnection, CalendarProvider, CalendarsOverview } from "@marscal/contracts";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import { api } from "../../api";
 import { CaldavDialog } from "../../components/calendars/CaldavDialog";
 import {
@@ -242,7 +242,7 @@ export function CalendarsPanel({
             </div>
           ) : (
             <>
-              <AccountsHead connections={connections} />
+              <AccountsHead connections={connections} review={data.review} />
               <div className="cal-accounts">
                 {connections.map((c) => (
                   <ConnectionCard
@@ -330,7 +330,13 @@ export function CalendarsPanel({
 }
 
 /** "Connected accounts 2" with the conflict summary: 3 of 5 checked, 1 not syncing. */
-function AccountsHead({ connections }: { connections: CalendarConnection[] }) {
+function AccountsHead({
+  connections,
+  review,
+}: {
+  connections: CalendarConnection[];
+  review: boolean;
+}) {
   const t = useT();
   const cells = connections.flatMap((c) =>
     c.calendars.map((cal) =>
@@ -375,6 +381,11 @@ function AccountsHead({ connections }: { connections: CalendarConnection[] }) {
             {paused > 0 && <> · {plural(t, "calendars.summary.paused", paused)}</>}
           </span>
         </p>
+      )}
+      {review && (
+        <Link className={buttonClass({ size: "sm" })} to="/app/calendars/review">
+          {t("review.open")}
+        </Link>
       )}
     </div>
   );

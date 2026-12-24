@@ -34,6 +34,12 @@ Accounts are checked every hour. When one stops working, its owner gets an email
 reconnect it with its settings kept. New calendars appear by themselves: the person's own ones
 block slots at once, those that others share only after the person turns them on.
 
+**Calendar review** compares all of a person's calendars and suggests what to change: which ones
+block bookings, which are only listed and which to ignore. It is off by default and
+`MARSCAL_CALENDAR_REVIEW` turns it on for some people or for everybody. While the page is open,
+Marscal reads the titles and times of the next three months, never guests, notes or places, and
+stores none of it. It changes nothing in the connected calendars.
+
 ## Meeting links
 
 An event can use Google Meet or Microsoft Teams through the host's destination calendar, a

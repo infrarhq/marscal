@@ -25,6 +25,9 @@ class FakeCalendar implements CalendarClient {
   async busy() {
     return FakeCalendar.busyTimes;
   }
+  async events() {
+    return [];
+  }
   async createEvent(_cal: string, e: CalendarEvent) {
     const id = `evt-${FakeCalendar.nextId++}`;
     FakeCalendar.events.set(id, e);

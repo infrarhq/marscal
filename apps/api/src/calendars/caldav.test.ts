@@ -275,6 +275,14 @@ describe.skipIf(!radicaleUp)("CalDAV against Radicale", () => {
       `${monday}T10:00:00.000Z`,
       new Date(Date.parse(`${monday}T10:00:00Z`) + 7 * 86_400_000).toISOString(),
     ]);
+    const events = await c.events(work?.externalId as string, range, "UTC");
+    expect(
+      events
+        .filter((e) => e.busy)
+        .map((e) => e.start)
+        .sort(),
+    ).toEqual(busy.map((b) => b.start).sort());
+    expect(events.every((e) => e.title && e.uid && !e.allDay)).toBe(true);
     const id = await c.createEvent(work?.externalId as string, {
       icalUid: "marscal-test@marscal",
       ics: vevent("marscal-test@marscal", `${ymd}T140000Z`, `${ymd}T150000Z`),

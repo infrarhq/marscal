@@ -13,6 +13,11 @@ contain breaking changes.
   Settings. Administrators can turn connected apps off for the organisation.
 - Calendars: Marscal checks connected accounts every hour, finds new and removed calendars by itself
   and writes to their owner when an account stops working.
+- Calendar review: a page that compares all connected calendars and points out busy times that do not
+  block bookings, one calendar connected twice, calendars of other people or holidays that block
+  bookings, calendars without events for a year and copies of an event with different times. Search,
+  filters and bulk changes for people with many calendars. Off by default, see
+  `MARSCAL_CALENDAR_REVIEW`.
 
 ### Changed
 

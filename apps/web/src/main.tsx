@@ -20,6 +20,10 @@ const AdminPage = lazyNamed(() => import("./pages/app/Admin"), "AdminPage");
 const ApiKeysPage = lazyNamed(() => import("./pages/app/ApiKeys"), "ApiKeysPage");
 const AvailabilityPage = lazyNamed(() => import("./pages/app/Availability"), "AvailabilityPage");
 const BookingsPage = lazyNamed(() => import("./pages/app/Bookings"), "BookingsPage");
+const CalendarReviewPage = lazyNamed(
+  () => import("./pages/app/CalendarReview"),
+  "CalendarReviewPage",
+);
 const CalendarsPage = lazyNamed(() => import("./pages/app/Calendars"), "CalendarsPage");
 const ConnectedAppsPage = lazyNamed(() => import("./pages/app/ConnectedApps"), "ConnectedAppsPage");
 const ConnectPage = lazyNamed(() => import("./pages/Connect"), "ConnectPage");
@@ -112,6 +116,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
                     <Route path="api-keys" element={<ApiKeysPage />} />
                   </Route>
                   <Route path="calendars" element={<CalendarsPage />} />
+                  <Route path="calendars/review" element={<CalendarReviewPage />} />
                   <Route element={<OrganisationLayout />}>
                     <Route path="company" element={<CompanyPage />} />
                     <Route path="members" element={<MembersPage />} />

@@ -46,7 +46,7 @@ export function useSyncedLabel(iso: string | null): string | null {
 }
 
 /** Found by Marscal in the last two weeks, after the account was connected. */
-const isNew = (c: ConnectedCalendar) =>
+export const isNew = (c: ConnectedCalendar) =>
   !c.missing && !!c.foundAt && DateTime.fromISO(c.foundAt) > DateTime.now().minus({ weeks: 2 });
 
 /** Why a provider cannot be connected, for the person who reads it. */
@@ -217,38 +217,41 @@ export function ConnectionCard({
             </div>
           )}
           <ul className="cal-rows">
-            {c.calendars.map((cal) => (
-              <li key={cal.id} className="cal-row">
-                <span
-                  className="cal-dot"
-                  style={cal.color ? { background: cal.color } : undefined}
-                  aria-hidden="true"
-                />
-                <span className="cal-row-name">
-                  <span className="truncate" title={cal.name}>
-                    {cal.name}
-                  </span>
-                  {cal.id === destinationId && <Badge>{t("calendars.destinationBadge")}</Badge>}
-                  {cal.missing && <Badge tone="warning">{t("calendars.missing")}</Badge>}
-                  {isNew(cal) && <Badge>{t("calendars.new")}</Badge>}
-                  {cal.readOnly && (
-                    <span className="cal-tag">
-                      <Icon name="lock" size={12} />
-                      {t("calendars.readOnly")}
+            {[...c.calendars]
+              .sort((a, b) => Number(a.ignored) - Number(b.ignored))
+              .map((cal) => (
+                <li key={cal.id} className="cal-row">
+                  <span
+                    className="cal-dot"
+                    style={cal.color ? { background: cal.color } : undefined}
+                    aria-hidden="true"
+                  />
+                  <span className="cal-row-name">
+                    <span className="truncate" title={cal.name}>
+                      {cal.name}
                     </span>
-                  )}
-                  {failing && cal.checkConflicts && (
-                    <span className="cal-tag">{t("calendars.paused")}</span>
-                  )}
-                </span>
-                <Switch
-                  checked={cal.checkConflicts}
-                  disabled={togglingId === cal.id}
-                  onChange={(v) => onToggle(cal.id, v)}
-                  label={t("calendars.checkConflictsFor", { name: cal.name })}
-                />
-              </li>
-            ))}
+                    {cal.id === destinationId && <Badge>{t("calendars.destinationBadge")}</Badge>}
+                    {cal.missing && <Badge tone="warning">{t("calendars.missing")}</Badge>}
+                    {cal.ignored && <span className="cal-tag">{t("review.use.ignore")}</span>}
+                    {isNew(cal) && <Badge>{t("calendars.new")}</Badge>}
+                    {cal.readOnly && (
+                      <span className="cal-tag">
+                        <Icon name="lock" size={12} />
+                        {t("calendars.readOnly")}
+                      </span>
+                    )}
+                    {failing && cal.checkConflicts && (
+                      <span className="cal-tag">{t("calendars.paused")}</span>
+                    )}
+                  </span>
+                  <Switch
+                    checked={cal.checkConflicts}
+                    disabled={togglingId === cal.id}
+                    onChange={(v) => onToggle(cal.id, v)}
+                    label={t("calendars.checkConflictsFor", { name: cal.name })}
+                  />
+                </li>
+              ))}
           </ul>
         </>
       )}

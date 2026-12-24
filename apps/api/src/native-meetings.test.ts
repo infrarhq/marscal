@@ -122,6 +122,7 @@ describe.skipIf(!dbUp)("conference creation through the booking outbox", () => {
       { externalId: "primary", name: "Work", color: null, readOnly: false },
     ],
     busy: async () => [],
+    events: async () => [],
     createEvent: async () => {
       mirrors++;
       return "mirror";
