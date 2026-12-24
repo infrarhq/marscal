@@ -1,16 +1,16 @@
-/** Approved Figma artwork. `size` is the symbol's visual height in pixels. */
+/** Approved artwork. `size` is the symbol's visual height in pixels. */
 export function Wordmark({ size = 22 }: { size?: number }) {
-  const nameHeight = Math.round(size * 0.62);
+  const nameHeight = size * 0.794; // The file keeps a thin margin, so browsers do not clip the letters.
   return (
     <span
       className="wordmark"
       role="img"
       aria-label="Marscal"
-      style={{ gap: Math.round(size * 0.45) }}
+      style={{ gap: Math.round(size * 0.22) }}
     >
       <img
         className="wordmark-symbol"
-        src={`/brand/${size <= 24 ? "symbol-small" : "symbol"}.svg?v=20261023-craters`}
+        src={`/brand/${size <= 24 ? "symbol-small" : "symbol"}.svg?v=20261224-fault`}
         width={size}
         height={size}
         alt=""
@@ -19,7 +19,11 @@ export function Wordmark({ size = 22 }: { size?: number }) {
       <span
         className="name"
         aria-hidden="true"
-        style={{ height: nameHeight, width: (nameHeight * 498.2497) / 66.9433 }}
+        style={{
+          height: nameHeight,
+          width: nameHeight * 4.3645,
+          marginBottom: size * 0.08,
+        }}
       />
     </span>
   );

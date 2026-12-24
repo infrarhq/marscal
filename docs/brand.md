@@ -64,26 +64,23 @@ The wordmarks are drawn artwork, not text: never retype them.
 
 ## Marscal application
 
-- The approved Marscal logo (2026-10-23) is the red Mars disk with a narrow,
-  stepped central fault and two crater reliefs, paired with the outlined
-  `MARSCAL` wordmark. The two sides of the fault balance by a half turn.
-  Reuse this artwork without redrawing
-  it or retyping its wordmark.
+- The Marscal logo (2026-12-24) is the red Mars disk split in two by a stepped
+  fault, paired with the lowercase `marscal` wordmark. The two halves match by a
+  half turn: two sides that meet. The fault is a real gap, so the background
+  shows through it. Reuse this artwork without redrawing it or retyping it.
+- The wordmark is drawn from Space Grotesk SemiBold (SIL Open Font License) with
+  adjusted spacing. It is vector outlines, with no embedded fonts.
 - The canonical assets live in `apps/web/public/brand/`: `symbol.svg`, the
-  `symbol-small.svg` for 16 to 24 px, monochrome `symbol-mono.svg` and
-  `symbol-reverse.svg`, `wordmark.svg`, and horizontal `logo.svg` and
-  `logo-reverse.svg`. The wordmark is vector outlines, with no embedded fonts.
-  Keep the symbol circular, preserve aspect ratios, and place it before or
-  above the wordmark. Use a light wordmark on dark backgrounds.
-- Artwork colours: Mars `#D04D36`, fault `#141313`, crater relief `#9A3427`.
-  These logo colours do not replace the Infrar UI palette. Every size, including
-  the favicon, must preserve both crater reliefs from the approved full mark.
-  `symbol-small.svg` uses the same artwork as `symbol.svg`; do not substitute
-  a simplified version without craters. The minimum symbol diameter is 16 px.
+  `symbol-small.svg` with a wider fault for 16 to 24 px, monochrome
+  `symbol-mono.svg` and `symbol-reverse.svg`, `wordmark.svg`, and horizontal
+  `logo.svg` and `logo-reverse.svg`. Keep the symbol circular, preserve aspect
+  ratios, and place it before or above the wordmark. Use a light wordmark on
+  dark backgrounds. The minimum symbol diameter is 16 px.
+- Artwork colour: Mars `#D04D36`. It does not replace the Infrar UI palette.
 - App branding uses the shared `Wordmark` component, including sign in, the
   application shell and public booking footers. The landing build copies the
-  same assets for the English site and privacy page. Both use the approved
-  full mark with both craters as their favicon. Notifications use
+  same assets for the English site and privacy page. Both use the
+  small symbol as their favicon. Notifications use
   `logo-email.png`, a PNG of the horizontal artwork for email client support; `apple-touch-icon.png`
   is the home screen icon. Regenerate PNGs from the SVGs when artwork changes.
 - Light theme: neutral/50 canvas, white (neutral/0) sheet and surfaces,

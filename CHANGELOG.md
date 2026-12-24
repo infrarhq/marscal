@@ -6,6 +6,9 @@ contain breaking changes.
 
 ## [Unreleased]
 
+- New logo: the Mars disk split by its fault, with a lowercase wordmark drawn from Space Grotesk,
+  an open source font.
+
 - The feedback button appears only when the server has a key to forward reports.
 - The self-hosted package accepts `MARSCAL_VIDEO_URL_TEMPLATE` in `.env`, and its guide starts
   from the published image.

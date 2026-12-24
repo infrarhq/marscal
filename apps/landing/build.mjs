@@ -231,6 +231,7 @@ async function build() {
     .update(await readFile(join(feedbackWidget, "infrar-feedback.iife.js")))
     .update(await readFile(join(feedbackWidget, "infrar-feedback.css")))
     .update(await readFile(join(brandPublic, "favicon.svg")))
+    .update(await readFile(join(brandPublic, "brand/symbol.svg")))
     .digest("hex")
     .slice(0, 12);
   await writeFile(join(out, "index.html"), render(template, dict, "home", assetVersion, legal));
