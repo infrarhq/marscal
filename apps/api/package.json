@@ -22,7 +22,7 @@
     "@fastify/static": "^10.1.6",
     "@fastify/swagger": "^9.9.2",
     "@fastify/swagger-ui": "^6.1.2",
-    "@fastify/type-provider-typebox": "^5.2.0",
+    "@fastify/type-provider-typebox": "^6.3.1",
     "@marscal/contracts": "workspace:*",
     "@marscal/core": "workspace:*",
     "@simplewebauthn/server": "14.0.3",
