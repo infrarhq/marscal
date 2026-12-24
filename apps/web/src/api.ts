@@ -270,7 +270,8 @@ export const api = {
   // Calendars
   calendars: () => get<CalendarsOverview>("/api/calendars"),
   connectCaldav: (b: CaldavConnectInput) => post<CalendarsOverview>("/api/calendars/caldav", b),
-  oauthConnectUrl: (provider: "google" | "microsoft") => `/api/calendars/${provider}/connect`,
+  oauthConnectUrl: (provider: "google" | "microsoft", reconnect?: string) =>
+    `/api/calendars/${provider}/connect${reconnect ? `?reconnect=${reconnect}` : ""}`,
   refreshCalendarConnection: (id: string) =>
     post<CalendarsOverview>(`/api/calendars/connections/${id}/refresh`),
   deleteCalendarConnection: (id: string) => del(`/api/calendars/connections/${id}`),

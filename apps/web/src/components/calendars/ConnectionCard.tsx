@@ -1,4 +1,4 @@
-import type { CalendarConnection, CalendarProvider } from "@marscal/contracts";
+import type { CalendarConnection, CalendarProvider, ConnectedCalendar } from "@marscal/contracts";
 import { DateTime } from "luxon";
 import { api } from "../../api";
 import { useT } from "../../i18n";
@@ -44,6 +44,10 @@ export function providerName(provider: CalendarProvider): string {
 export function useSyncedLabel(iso: string | null): string | null {
   return iso ? DateTime.fromISO(iso).toRelative() : null;
 }
+
+/** Found by Marscal in the last two weeks, after the account was connected. */
+const isNew = (c: ConnectedCalendar) =>
+  !c.missing && !!c.foundAt && DateTime.fromISO(c.foundAt) > DateTime.now().minus({ weeks: 2 });
 
 /** Why a provider cannot be connected, for the person who reads it. */
 export function useUnavailable(): (providers: string) => string {
@@ -95,7 +99,7 @@ export function ConnectionCard({
     ) : oauthAvailable ? (
       <a
         className={buttonClass({ variant: "primary", size: "sm" })}
-        href={api.oauthConnectUrl(c.provider)}
+        href={api.oauthConnectUrl(c.provider, c.id)}
       >
         <Icon name="refresh" size={14} />
         {t("calendars.reconnect")}
@@ -225,6 +229,8 @@ export function ConnectionCard({
                     {cal.name}
                   </span>
                   {cal.id === destinationId && <Badge>{t("calendars.destinationBadge")}</Badge>}
+                  {cal.missing && <Badge tone="warning">{t("calendars.missing")}</Badge>}
+                  {isNew(cal) && <Badge>{t("calendars.new")}</Badge>}
                   {cal.readOnly && (
                     <span className="cal-tag">
                       <Icon name="lock" size={12} />

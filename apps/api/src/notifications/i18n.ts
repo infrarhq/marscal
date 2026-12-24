@@ -115,6 +115,13 @@ export const MESSAGES = {
   recovery_note_title: "Did not ask for this change?",
   recovery_note_body:
     "You can ignore this email. Never share the code, not even with your administrator.",
+  calendar_failing_subject: "Reconnect {account}: your calendar is not being checked",
+  calendar_failing_heading: "Reconnect your calendar",
+  calendar_failing_body:
+    "{instance} can no longer read the calendars of {account}. Until you reconnect it, guests can book times when you are busy there.",
+  calendar_failing_action: "Open your calendars",
+  why_calendar:
+    "You received this email because {account} is connected to your {instance} account.",
   footer: "Sent by {instance} through Marscal",
   footer_marscal: "Sent by Marscal",
   why_attendee: "You received this email about your booking for {title} at {page}.",

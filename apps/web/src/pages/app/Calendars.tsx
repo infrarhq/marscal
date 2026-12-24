@@ -395,6 +395,9 @@ function DestinationCard({
 }) {
   const t = useT();
   const writable = overview.connections.filter((c) => c.calendars.some((cal) => !cal.readOnly));
+  const gone = overview.connections
+    .flatMap((c) => c.calendars)
+    .find((cal) => cal.missing && cal.id === overview.destinationCalendarId);
   const many = writable.length > 1;
   return (
     <section className="card cal-rail-card" aria-labelledby="cal-dest-title">
@@ -405,6 +408,11 @@ function DestinationCard({
           {writable.length === 0
             ? t("calendars.destination.missingNoWritable")
             : t("calendars.destination.missing")}
+        </Alert>
+      )}
+      {gone && (
+        <Alert tone="warning" title={t("calendars.destination.goneTitle")}>
+          {t("calendars.destination.gone", { calendar: gone.name })}
         </Alert>
       )}
       <select

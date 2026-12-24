@@ -11,9 +11,19 @@ contain breaking changes.
 - Connected apps: use Marscal from Claude, ChatGPT, Codex, Claude Code and other apps that support
   the Model Context Protocol, at `/mcp`. People choose what an app may do and disconnect it in
   Settings. Administrators can turn connected apps off for the organisation.
+- Calendars: Marscal checks connected accounts every hour, finds new and removed calendars by itself
+  and writes to their owner when an account stops working.
+
+### Changed
+
+- Calendars: reconnecting an account keeps its calendars and settings instead of adding it again.
+- Calendars: a calendar that appears after connecting blocks bookings only when it is the person's
+  own. Calendars that others share wait for a choice.
 
 ### Fixed
 
+- Calendars: Google accounts with more than 100 calendars were read in part, and more than 50 checked
+  calendars were not checked at all. Long lists from Microsoft are read to the end too.
 - Calendars: when Google or Microsoft is not available, the page says why and what to do instead of
   naming an administrator setting that does not exist.
 - Calendars: connecting Google or Microsoft always asks which account to use, so a second account can

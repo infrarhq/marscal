@@ -350,6 +350,41 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     }
   });
 
+  it("checks the accounts of every workspace and writes to their owners only", async () => {
+    const shared = app.marscal.shared;
+    assert(shared);
+    const [a, b] = [await signIn("cal-a@example.test"), await signIn("cal-b@example.test")];
+    // Credentials nobody can open: each check fails.
+    await owner.query(
+      `WITH added AS (
+         INSERT INTO calendar_connections (user_id, workspace_id, provider, account, credentials, failing_since)
+         SELECT id, workspace_id, 'caldav', email, 'x', now() - interval '2 days' FROM users WHERE id = ANY($1)
+         RETURNING id, workspace_id)
+       INSERT INTO calendars (connection_id, workspace_id, external_id, name)
+       SELECT id, workspace_id, 'work', 'Work' FROM added`,
+      [[a.me.id, b.me.id]],
+    );
+    mailer.sent.length = 0;
+    const checked: number[] = [];
+    const check = () =>
+      shared.each("calendar_checks", async () => {
+        const n = await app.marscal.calendars.checkConnections();
+        checked.push(n);
+        return n;
+      });
+    await check();
+    await check();
+    expect(checked).toEqual([1, 1]);
+    await app.marscal.worker.drain();
+    expect(mailer.sent.map((m) => [m.to, m.subject.includes(m.to)]).sort()).toEqual([
+      ["cal-a@example.test", true],
+      ["cal-b@example.test", true],
+    ]);
+    expect((await a.request("GET", "/api/calendars")).body.connections).toMatchObject([
+      { account: "cal-a@example.test", status: "error" },
+    ]);
+  });
+
   it("routes guest requests and workers by the resource even when the visitor owns a different workspace", async () => {
     const [a, b] = await Promise.all([signIn("alpha@example.test"), signIn("beta@example.test")]);
     const created = await Promise.all(
@@ -405,6 +440,8 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
       "beta@example.test",
     );
     await app.marscal.shared?.prune();
-    await app.marscal.shared?.reconcile(() => app.marscal.calendars.reconcileDestinations());
+    await app.marscal.shared?.each("destinations", () =>
+      app.marscal.calendars.reconcileDestinations(),
+    );
   });
 });

@@ -1,3 +1,4 @@
+import type { CalendarKind } from "@marscal/contracts";
 import type { Interval } from "@marscal/core";
 
 export interface RemoteCalendar {
@@ -5,6 +6,10 @@ export interface RemoteCalendar {
   name: string;
   color: string | null;
   readOnly: boolean;
+  /** Whose calendar it is; `own` when the provider does not say. */
+  kind?: CalendarKind;
+  /** Hidden by the person at the provider: never imported, but known ones stay. */
+  hidden?: boolean;
 }
 
 export interface CalendarEvent {

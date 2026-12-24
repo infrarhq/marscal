@@ -40,6 +40,22 @@ export function loginSsoNoticeEmail(ctx: EmailContext, to: string, provider: str
   };
 }
 
+/** A connected account that Marscal can no longer read: bookings may land on busy times. */
+export function calendarFailingEmail(ctx: EmailContext, to: string, account: string): MailMessage {
+  const vars = { instance: ctx.instanceName, account };
+  return {
+    to,
+    subject: t("calendar_failing_subject", vars),
+    ...renderEmail(ctx, {
+      heading: t("calendar_failing_heading"),
+      intro: t("calendar_failing_body", vars),
+      rows: [],
+      action: { label: t("calendar_failing_action"), url: `${ctx.publicUrl}/app/calendars` },
+      why: t("why_calendar", vars),
+    }),
+  };
+}
+
 /** Invitations are admitted only after an email code or verified SSO sign in. */
 export function invitationEmail(
   ctx: EmailContext,

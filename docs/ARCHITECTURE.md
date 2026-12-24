@@ -168,6 +168,12 @@ six hours, wait for their own retries. Because an upsert first deletes the
 booking's references, a changed destination moves the event out of the former
 one.
 
+In the same turn `CalendarService.checkConnections` reads the calendar list of every
+account that nobody checked for an hour. New calendars are added; a calendar the account no
+longer lists is marked, skipped in busy lookups and forgotten after 30 days unless it is
+the destination. When an account in use keeps failing, its owner gets one email through
+the outbox: after two refused sign ins in a row, or after a day of any other error.
+
 ## Identity
 
 - Authorization code flow with PKCE, state and nonce via `openid-client`.
@@ -394,7 +400,8 @@ selected workspace. The Stripe lock is per workspace. Event metadata never selec
 
 A single worker finds workspaces with due jobs through a narrow database function.
 It claims each batch and executes handlers in the corresponding scope. Reconciliation
-selects only workspaces with potentially missing calendar events. Expiry runs once
+selects only workspaces with potentially missing calendar events, and the calendar check
+only those with an account that is due. Expiry runs once
 across the pool. Ordinary handler queries have no cross-workspace maintenance role.
 
 ## Security notes

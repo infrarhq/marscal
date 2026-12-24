@@ -11,12 +11,26 @@ export const CalendarProvider = T.Union([
 ]);
 export type CalendarProvider = Static<typeof CalendarProvider>;
 
+/** `reference` calendars are kept by the provider: holidays, birthdays. */
+export const CalendarKind = T.Union([
+  T.Literal("own"),
+  T.Literal("shared"),
+  T.Literal("subscribed"),
+  T.Literal("reference"),
+]);
+export type CalendarKind = Static<typeof CalendarKind>;
+
 export const ConnectedCalendar = T.Object({
   id: Uuid,
   name: T.String(),
   color: Nullable(T.String()),
+  kind: CalendarKind,
   readOnly: T.Boolean(),
   checkConflicts: T.Boolean(),
+  /** Set when the calendar appeared after the account was connected. */
+  foundAt: Nullable(IsoDateTime),
+  /** The account no longer lists it. */
+  missing: T.Boolean(),
 });
 export type ConnectedCalendar = Static<typeof ConnectedCalendar>;
 

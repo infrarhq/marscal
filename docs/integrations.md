@@ -30,6 +30,10 @@ Busy time in any connected calendar blocks slots. Bookings are written to the de
 calendar and removed when cancelled. Failed writes are retried, and a new destination takes
 over the upcoming bookings.
 
+Accounts are checked every hour. When one stops working, its owner gets an email and can
+reconnect it with its settings kept. New calendars appear by themselves: the person's own ones
+block slots at once, those that others share only after the person turns them on.
+
 ## Meeting links
 
 An event can use Google Meet or Microsoft Teams through the host's destination calendar, a

@@ -26,8 +26,9 @@ export async function calendarRoutes(
   async function overview(userId: string) {
     const { rows } = await db.query(
       `SELECT cc.id, cc.provider, cc.account, cc.status, cc.last_error AS "lastError", cc.last_synced_at AS "lastSyncedAt",
-              COALESCE(json_agg(json_build_object('id', c.id, 'name', c.name, 'color', c.color, 'readOnly', c.read_only,
-                       'checkConflicts', c.check_conflicts) ORDER BY c.name) FILTER (WHERE c.id IS NOT NULL), '[]') AS calendars
+              COALESCE(json_agg(json_build_object('id', c.id, 'name', c.name, 'color', c.color, 'kind', c.kind,
+                       'readOnly', c.read_only, 'checkConflicts', c.check_conflicts, 'foundAt', c.found_at,
+                       'missing', c.missing_since IS NOT NULL) ORDER BY c.name) FILTER (WHERE c.id IS NOT NULL), '[]') AS calendars
          FROM calendar_connections cc LEFT JOIN calendars c ON c.connection_id = cc.id
         WHERE cc.user_id = $1 GROUP BY cc.id ORDER BY cc.created_at`,
       [userId],
@@ -73,28 +74,42 @@ export async function calendarRoutes(
 
   // OAuth providers: the user is sent to Google/Microsoft and comes back to the callback.
   for (const provider of ["google", "microsoft"] as const) {
-    app.get(`/api/calendars/${provider}/connect`, async (req, reply) => {
-      requireUser(req);
-      const state = crypto.randomUUID();
-      reply.setCookie(OAUTH_COOKIE, state, {
-        path: "/api/calendars",
-        httpOnly: true,
-        sameSite: "lax",
-        secure,
-        signed: true,
-        maxAge: 600,
-      });
-      if (provider === "google" && config.google)
-        return reply.redirect(google.authorizeUrl(config.google, redirectUri(provider), state));
-      if (provider === "microsoft" && config.microsoft)
-        return reply.redirect(
-          microsoft.authorizeUrl(config.microsoft, redirectUri(provider), state),
+    app.get<{ Querystring: { reconnect?: string } }>(
+      `/api/calendars/${provider}/connect`,
+      { schema: { querystring: T.Object({ reconnect: T.Optional(Uuid) }) } },
+      async (req, reply) => {
+        const user = requireUser(req);
+        const account = req.query.reconnect
+          ? (
+              await db.query<{ account: string }>(
+                "SELECT account FROM calendar_connections WHERE id = $1 AND user_id = $2 AND provider = $3",
+                [req.query.reconnect, user.id, provider],
+              )
+            ).rows[0]?.account
+          : undefined;
+        const state = crypto.randomUUID();
+        reply.setCookie(OAUTH_COOKIE, state, {
+          path: "/api/calendars",
+          httpOnly: true,
+          sameSite: "lax",
+          secure,
+          signed: true,
+          maxAge: 600,
+        });
+        if (provider === "google" && config.google)
+          return reply.redirect(
+            google.authorizeUrl(config.google, redirectUri(provider), state, account),
+          );
+        if (provider === "microsoft" && config.microsoft)
+          return reply.redirect(
+            microsoft.authorizeUrl(config.microsoft, redirectUri(provider), state, account),
+          );
+        throw badRequest(
+          "provider_not_configured",
+          `${provider} calendars are not configured on this instance`,
         );
-      throw badRequest(
-        "provider_not_configured",
-        `${provider} calendars are not configured on this instance`,
-      );
-    });
+      },
+    );
 
     app.get<{ Querystring: { code?: string; state?: string; error?: string } }>(
       `/api/calendars/${provider}/callback`,

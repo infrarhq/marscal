@@ -97,9 +97,12 @@ const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/calendar.events",
 ];
 const GCAL = "https://www.googleapis.com/calendar/v3";
+/** Google refuses a free/busy question about more calendars. */
+const FREE_BUSY_CALENDARS = 50;
 
 export const google = {
-  authorizeUrl(app: OAuthApp, redirectUri: string, state: string): string {
+  /** `account` signs in to a known account again, without the choice. */
+  authorizeUrl(app: OAuthApp, redirectUri: string, state: string, account?: string): string {
     const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     u.search = new URLSearchParams({
       client_id: app.clientId,
@@ -108,7 +111,9 @@ export const google = {
       scope: GOOGLE_SCOPES.join(" "),
       access_type: "offline",
       // Consent returns a refresh token. The choice lets people add a second account.
-      prompt: "consent select_account",
+      ...(account
+        ? { prompt: "consent", login_hint: account }
+        : { prompt: "consent select_account" }),
       state,
     }).toString();
     return u.href;
@@ -150,33 +155,71 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
     });
   }
 
+  /** Every page of a list. */
+  private async pages<T>(path: string, params: Record<string, string>): Promise<T[]> {
+    const out: T[] = [];
+    for (let pageToken = ""; ; ) {
+      const query = new URLSearchParams({ ...params, ...(pageToken ? { pageToken } : {}) });
+      const r = await this.api<{ items?: T[]; nextPageToken?: string }>(`${GCAL}${path}?${query}`);
+      for (const item of r?.items ?? []) out.push(item);
+      if (!r?.nextPageToken) return out;
+      pageToken = r.nextPageToken;
+    }
+  }
+
   async listCalendars(): Promise<RemoteCalendar[]> {
-    const r = await this.api<{
-      items: { id: string; summary: string; backgroundColor?: string; accessRole: string }[];
-    }>(`${GCAL}/users/me/calendarList?minAccessRole=reader`);
-    return (r?.items ?? []).map((c) => ({
+    const items = await this.pages<{
+      id: string;
+      summary: string;
+      summaryOverride?: string;
+      backgroundColor?: string;
+      accessRole: string;
+      hidden?: boolean;
+    }>("/users/me/calendarList", {
+      minAccessRole: "reader",
+      showHidden: "true",
+      maxResults: "250",
+    });
+    return items.map((c) => ({
       externalId: c.id,
-      name: c.summary,
+      name: c.summaryOverride ?? c.summary,
       color: c.backgroundColor ?? null,
       readOnly: c.accessRole !== "owner" && c.accessRole !== "writer",
+      kind: c.id.endsWith("@import.calendar.google.com")
+        ? "subscribed"
+        : c.id.endsWith("@group.v.calendar.google.com")
+          ? "reference"
+          : c.accessRole === "owner"
+            ? "own"
+            : "shared",
+      hidden: c.hidden === true,
     }));
   }
 
   async busy(calendarIds: string[], range: Interval): Promise<Interval[]> {
-    if (calendarIds.length === 0) return [];
-    const r = await this.api<{
-      calendars: Record<string, { busy: { start: string; end: string }[] }>;
-    }>(`${GCAL}/freeBusy`, {
-      method: "POST",
-      body: JSON.stringify({
-        timeMin: new Date(range.start).toISOString(),
-        timeMax: new Date(range.end).toISOString(),
-        items: calendarIds.map((id) => ({ id })),
-      }),
-    });
-    return Object.values(r?.calendars ?? {}).flatMap((c) =>
-      (c.busy ?? []).map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
+    const groups: string[][] = [];
+    for (let i = 0; i < calendarIds.length; i += FREE_BUSY_CALENDARS)
+      groups.push(calendarIds.slice(i, i + FREE_BUSY_CALENDARS));
+    const answers = await Promise.all(
+      groups.map((ids) =>
+        this.api<{ calendars: Record<string, { busy: { start: string; end: string }[] }> }>(
+          `${GCAL}/freeBusy`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              timeMin: new Date(range.start).toISOString(),
+              timeMax: new Date(range.end).toISOString(),
+              items: ids.map((id) => ({ id })),
+            }),
+          },
+        ),
+      ),
     );
+    return answers
+      .flatMap((r) => Object.values(r?.calendars ?? {}))
+      .flatMap((c) =>
+        (c.busy ?? []).map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
+      );
   }
 
   async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {
@@ -253,7 +296,13 @@ const MS_SCOPES = ["offline_access", "openid", "email", "User.Read", "Calendars.
 const GRAPH = "https://graph.microsoft.com/v1.0";
 
 export const microsoft = {
-  authorizeUrl(app: OAuthApp & { tenant: string }, redirectUri: string, state: string): string {
+  /** `account` signs in to a known account again, without the choice. */
+  authorizeUrl(
+    app: OAuthApp & { tenant: string },
+    redirectUri: string,
+    state: string,
+    account?: string,
+  ): string {
     const u = new URL(`https://login.microsoftonline.com/${app.tenant}/oauth2/v2.0/authorize`);
     u.search = new URLSearchParams({
       client_id: app.clientId,
@@ -261,7 +310,7 @@ export const microsoft = {
       response_type: "code",
       scope: MS_SCOPES.join(" "),
       // Without it a person with one open session could never add a second account.
-      prompt: "select_account",
+      ...(account ? { login_hint: account } : { prompt: "select_account" }),
       state,
     }).toString();
     return u.href;
@@ -311,16 +360,37 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
     });
   }
 
+  /** Every page of a list. */
+  private async pages<T>(first: string, init?: RequestInit): Promise<T[]> {
+    const out: T[] = [];
+    for (let url: string | undefined = first; url; ) {
+      const r: { value?: T[]; "@odata.nextLink"?: string } | undefined = await this.api(url, init);
+      for (const item of r?.value ?? []) out.push(item);
+      url = r?.["@odata.nextLink"];
+    }
+    return out;
+  }
+
   async listCalendars(): Promise<RemoteCalendar[]> {
-    const r = await this.api<{
-      value: { id: string; name: string; hexColor?: string; canEdit: boolean }[];
+    const items = await this.pages<{
+      id: string;
+      name: string;
+      hexColor?: string;
+      canEdit: boolean;
+      isDefaultCalendar?: boolean;
+      owner?: { address?: string };
     }>(`${GRAPH}/me/calendars`);
-    return (r?.value ?? []).map((c) => ({
-      externalId: c.id,
-      name: c.name,
-      color: c.hexColor || null,
-      readOnly: !c.canEdit,
-    }));
+    const me = items.find((c) => c.isDefaultCalendar)?.owner?.address?.toLowerCase();
+    return items.map((c) => {
+      const owner = c.owner?.address?.toLowerCase();
+      return {
+        externalId: c.id,
+        name: c.name,
+        color: c.hexColor || null,
+        readOnly: !c.canEdit,
+        kind: me && owner && owner !== me ? "shared" : "own",
+      };
+    });
   }
 
   async busy(calendarIds: string[], range: Interval): Promise<Interval[]> {
@@ -328,13 +398,11 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
     const end = new Date(range.end).toISOString();
     const lists = await Promise.all(
       calendarIds.map((id) =>
-        this.api<{
-          value: {
-            start: { dateTime: string };
-            end: { dateTime: string };
-            showAs: string;
-            isCancelled: boolean;
-          }[];
+        this.pages<{
+          start: { dateTime: string };
+          end: { dateTime: string };
+          showAs: string;
+          isCancelled: boolean;
         }>(
           `${GRAPH}/me/calendars/${encodeURIComponent(id)}/calendarView?startDateTime=${start}&endDateTime=${end}&$select=start,end,showAs,isCancelled&$top=500`,
           { headers: { Prefer: 'outlook.timezone="UTC"' } },
@@ -342,7 +410,7 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
       ),
     );
     return lists
-      .flatMap((l) => l?.value ?? [])
+      .flat()
       .filter((e) => !e.isCancelled && e.showAs !== "free")
       .map((e) => ({
         start: Date.parse(`${e.start.dateTime}Z`),
