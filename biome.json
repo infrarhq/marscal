@@ -10,7 +10,8 @@
       "!**/*.md",
       "!**/*.yaml",
       "!**/*.yml",
-      "!**/vendor/infrar-feedback"
+      "!**/vendor/infrar-feedback",
+      "!apps/web/src/components/apps/*.svg"
     ]
   },
   "formatter": {

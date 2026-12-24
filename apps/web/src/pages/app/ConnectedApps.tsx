@@ -1,20 +1,24 @@
-import type { ConnectedApp } from "@marscal/contracts";
+import { APP_SCOPES, type ConnectedApp } from "@marscal/contracts";
 import { DateTime } from "luxon";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { api } from "../../api";
-import { Icon } from "../../components/icons";
+import { AppAccess } from "../../components/apps/AppAccess";
+import { AppLogo } from "../../components/apps/AppLogo";
 import "../../components/public/embed-admin.css";
 import "./connected-apps.css";
 import { apiErrorText, useRelative } from "../../components/teams/util";
 import {
   Alert,
+  Button,
   CopyButton,
+  Dialog,
   Empty,
   ErrorNote,
   OverflowMenu,
   PageChrome,
   Segmented,
   Skeleton,
+  useAction,
   useConfirm,
   useLoad,
   useToast,
@@ -22,8 +26,13 @@ import {
 import { useDateTime, useT } from "../../i18n";
 import { useMe } from "../../session";
 
-const GUIDES = ["claude", "chatgpt", "claudeCode", "codex"] as const;
-type Guide = (typeof GUIDES)[number];
+const GUIDES = {
+  claude: "claude.ai",
+  chatgpt: "chatgpt.com",
+  claudeCode: "claude.ai",
+  codex: "chatgpt.com",
+} as const;
+type Guide = keyof typeof GUIDES;
 
 function Command({ text }: { text: string }) {
   const t = useT();
@@ -81,7 +90,15 @@ function ConnectGuide({ url }: { url: string }) {
         label={t("apps.guide")}
         value={guide}
         onChange={setGuide}
-        options={GUIDES.map((value) => ({ value, label: t(`apps.guide.${value}`) }))}
+        options={(Object.keys(GUIDES) as Guide[]).map((value) => ({
+          value,
+          label: (
+            <>
+              <AppLogo host={GUIDES[value]} size={16} />
+              {t(`apps.guide.${value}`)}
+            </>
+          ),
+        }))}
       />
       <ol className="ca-steps" key={guide}>
         {steps[guide].map((step, i) => (
@@ -94,20 +111,74 @@ function ConnectGuide({ url }: { url: string }) {
   );
 }
 
+const accessOf = ({ scopes }: ConnectedApp) => ({
+  write: scopes.includes("marscal:write"),
+  manage: scopes.includes("marscal:manage"),
+});
+
 /** What the person allowed, as the key of its text. */
-function access({ scopes }: ConnectedApp) {
-  const write = scopes.includes("marscal:write");
-  if (scopes.includes("marscal:manage")) return write ? "all" : "manage";
+function accessKey(app: ConnectedApp) {
+  const { write, manage } = accessOf(app);
+  if (manage) return write ? "all" : "manage";
   return write ? "write" : "read";
+}
+
+function AccessDialog({
+  app,
+  onClose,
+  onSaved,
+}: {
+  app: ConnectedApp;
+  onClose: () => void;
+  onSaved: (app: ConnectedApp) => void;
+}) {
+  const t = useT();
+  const [access, setAccess] = useState(accessOf(app));
+  const { busy, error, run } = useAction();
+  const save = async () => {
+    const saved = await run(() => api.updateConnectedApp(app.id, access));
+    if (saved) onSaved(saved);
+  };
+  return (
+    <Dialog
+      size="sm"
+      title={t("apps.accessTitle", { name: app.name })}
+      description={t("apps.accessHint")}
+      busy={busy}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            {t("action.cancel")}
+          </Button>
+          <Button variant="primary" loading={busy} onClick={() => void save()}>
+            {t("action.save")}
+          </Button>
+        </>
+      }
+    >
+      <AppAccess
+        name={app.name}
+        scopes={APP_SCOPES}
+        value={access}
+        onChange={setAccess}
+        disabled={busy}
+      />
+      <ErrorNote error={error} />
+    </Dialog>
+  );
 }
 
 function AppRow({
   app,
   removing,
+  onEdit,
   onRemove,
 }: {
   app: ConnectedApp;
   removing: boolean;
+  /** Missing while an administrator has turned connected apps off. */
+  onEdit?: () => void;
   onRemove: () => void;
 }) {
   const t = useT();
@@ -121,7 +192,7 @@ function AppRow({
     <li className={`ak-row${removing ? " deleting" : ""}`}>
       <div className="ak-name">
         <span className="icon-tile" aria-hidden="true">
-          <Icon name="zap" size={16} />
+          <AppLogo host={app.host} />
         </span>
         <div className="ak-name-text">
           <span className="ak-title" title={app.name}>
@@ -132,7 +203,7 @@ function AppRow({
       </div>
       <div className="ak-cell">
         <span className="ak-cell-label">{t("apps.col.access")}</span>
-        {t(`apps.access.${access(app)}`)}
+        {t(`apps.access.${accessKey(app)}`)}
       </div>
       <div className="ak-cell">
         <span className="ak-cell-label">{t("apps.col.lastUsed")}</span>
@@ -149,7 +220,12 @@ function AppRow({
       <div className="ak-actions">
         <OverflowMenu
           label={t("apps.actionsFor", { name: app.name })}
-          items={[{ label: t("apps.disconnect"), icon: "trash", danger: true, onSelect: onRemove }]}
+          items={[
+            ...(onEdit
+              ? [{ label: t("apps.changeAccess"), icon: "edit" as const, onSelect: onEdit }]
+              : []),
+            { label: t("apps.disconnect"), icon: "trash", danger: true, onSelect: onRemove },
+          ]}
         />
       </div>
     </li>
@@ -174,6 +250,7 @@ export function ConnectedAppsPage() {
     };
   }, []);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ConnectedApp>();
 
   const remove = async (app: ConnectedApp) => {
     const ok = await confirm({
@@ -251,6 +328,7 @@ export function ConnectedAppsPage() {
                       key={app.id}
                       app={app}
                       removing={removing === app.id}
+                      onEdit={data.allowed ? () => setEditing(app) : undefined}
                       onRemove={() => void remove(app)}
                     />
                   ))}
@@ -260,6 +338,17 @@ export function ConnectedAppsPage() {
           </>
         )}
       </div>
+      {editing && (
+        <AccessDialog
+          app={editing}
+          onClose={() => setEditing(undefined)}
+          onSaved={(saved) => {
+            setData((d) => d && { ...d, apps: d.apps.map((x) => (x.id === saved.id ? saved : x)) });
+            setEditing(undefined);
+            toast(t("apps.accessSaved"), "success");
+          }}
+        />
+      )}
     </>
   );
 }

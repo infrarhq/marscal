@@ -97,7 +97,9 @@ off until the person turns it on. The app then acts as that person and sees what
 | Change the setup: time away | `list_time_away`, `add_time_away`, `delete_time_away` |
 | Change the setup: workflows | `list_workflows`, `create_workflow`, `update_workflow`, `delete_workflow` |
 
-A connection from before a permission existed does not get it. Connect the app again to add it.
+A connection from before a permission existed does not get it by itself. People add or remove
+permissions later with **Change access** in the menu of the app, in **Settings → Connected apps**. It
+applies at once and the app stays connected.
 
 Some settings stay in Marscal. An app cannot make a workflow that writes to a fixed address, change
 the page guests see after booking, create team event types or choose their hosts. A reminder applies

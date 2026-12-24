@@ -6,6 +6,15 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- Connected apps: change what an app may do in Settings, without connecting it again.
+- Connected apps show the logos of Claude and OpenAI, chosen by the verified address of the app.
+
+### Fixed
+
+- Menus of rows open over the page. A card no longer cuts them off or scrolls when they open.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

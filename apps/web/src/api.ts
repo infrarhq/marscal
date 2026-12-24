@@ -28,7 +28,9 @@ import type {
   CloudOverview,
   CompanyProfile,
   CompanyProfileUpdate,
+  ConnectedApp,
   ConnectedApps,
+  ConnectedAppUpdate,
   EmailLoginResult,
   EmailLoginStart,
   EmailLoginVerify,
@@ -193,6 +195,8 @@ export const api = {
   decideAuthorization: (b: AuthorizationDecision) =>
     post<AuthorizationResult>("/api/oauth/authorization", b),
   connectedApps: () => get<ConnectedApps>("/api/connected-apps"),
+  updateConnectedApp: (id: string, b: ConnectedAppUpdate) =>
+    patch<ConnectedApp>(`/api/connected-apps/${id}`, b),
   disconnectApp: (id: string) => del(`/api/connected-apps/${id}`),
 
   // Teams

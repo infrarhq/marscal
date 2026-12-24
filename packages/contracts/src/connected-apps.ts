@@ -76,6 +76,13 @@ export const ConnectedApp = T.Object({
 });
 export type ConnectedApp = Static<typeof ConnectedApp>;
 
+/** Replaces what an app may do. Reading stays part of every connection. */
+export const ConnectedAppUpdate = T.Object(
+  { write: T.Boolean(), manage: T.Boolean() },
+  { additionalProperties: false },
+);
+export type ConnectedAppUpdate = Static<typeof ConnectedAppUpdate>;
+
 export const ConnectedApps = T.Object({
   /** The address people enter in Claude, ChatGPT or another app. */
   serverUrl: T.String(),

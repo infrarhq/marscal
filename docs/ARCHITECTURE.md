@@ -354,6 +354,9 @@ Marscal is the OAuth 2.1 authorization server for this endpoint alone:
 - There are three scopes. `marscal:read` is always part of a connection. `marscal:write` changes
   bookings. `marscal:manage` sees and changes the setup, and its switch starts off. A tool that needs
   a missing scope answers `insufficient_scope`, so the app can offer to connect again.
+- The scopes belong to the connection and are read at every call. A person changes them in Settings
+  (`PATCH /api/connected-apps/:id`), which needs a browser session as well, and the tokens that the
+  app already has follow at once.
 - An app on the person's own computer takes its answer in a second tab. The consent page waits until
   the code has been used, closes that tab and says that the app is connected. If the browser blocks
   the tab, the page itself goes to the app as usual.

@@ -9,6 +9,10 @@ apps/web/public/brand and apps/web/public/favicon.svg, identify the original
 product. You may keep them in an unmodified installation. Replace them if you
 distribute a modified version under your own name.
 
+The logos in apps/web/src/components/apps are trademarks of Anthropic, PBC and
+OpenAI. They identify the apps that people connect and are not covered by the
+Apache License. Marscal is not affiliated with or endorsed by these companies.
+
 apps/web/src/vendor/infrar-feedback and apps/landing/src/vendor/infrar-feedback
 contain builds of the Infrar feedback widget, Copyright 2026 QODE S.R.L.,
 distributed with Marscal under the same license.
