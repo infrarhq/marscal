@@ -76,8 +76,8 @@ You also need one way to sign in: `OIDC_ISSUER`, `MARSCAL_EMAIL_LOGIN=true`, or 
 
 ## Feedback widget
 
-The feedback button sends reports to Infrar only if a key is set. Without it nothing leaves
-the installation and the form says that feedback is not configured.
+The feedback button appears only if a key is set, and sends reports to Infrar. Without a key
+there is no button and nothing leaves the installation.
 
 | Variable | Meaning |
 |---|---|

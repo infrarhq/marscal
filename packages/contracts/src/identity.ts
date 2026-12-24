@@ -61,6 +61,8 @@ export const AuthConfig = T.Object({
   emailLogin: T.Boolean(),
   instanceName: T.String(),
   calendarProviders: T.Object({ google: T.Boolean(), microsoft: T.Boolean() }),
+  /** Whether this server can forward feedback; false hides the button. */
+  feedback: T.Boolean(),
   /** Where to get this instance's source code; null hides the link. */
   sourceUrl: Nullable(T.String()),
 });

@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { plural, type TFunction, translate } from "../i18n";
+import { useSession } from "../session";
 import {
   type FeedbackConfig,
   type FeedbackLabels,
@@ -60,19 +61,26 @@ function feedbackConfig(): FeedbackConfig {
 
 /**
  * Infrar's Feedback module: one floating Feedback entry on every page of the app, mounted once
- * on document.body so its session diagnostics start early. Booking pages embedded in other
+ * on document.body as soon as the server says it can forward reports. Without a key there is
+ * nobody to send them to, so there is no button. Booking pages embedded in other
  * websites (`/embed/...`) do not get it: the floating button belongs to the host's page there.
  * Colours and type come from the `infrar-feedback` tokens in styles.css.
  */
 export function FeedbackWidget() {
   const { pathname } = useLocation();
+  const { config } = useSession();
+  // The options reload when the address changes organisation: keep the last answer meanwhile.
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (config) setEnabled(config.feedback);
+  }, [config]);
   const embedded = pathname === "/embed" || pathname.startsWith("/embed/");
 
   useEffect(() => {
-    if (embedded) return;
+    if (embedded || !enabled) return;
     const mounted = mount(document.body, feedbackConfig());
     return () => mounted.destroy();
-  }, [embedded]);
+  }, [embedded, enabled]);
 
   return null;
 }

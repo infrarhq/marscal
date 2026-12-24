@@ -59,6 +59,14 @@ describe.skipIf(!dbUp)("marscal API", () => {
       expect(config.body.deployment).toBe("self_hosted");
     });
 
+    it("offers feedback only when the server has a key to forward it", async () => {
+      const feedback = async () => (await call(undefined, "GET", "/api/auth/config")).body.feedback;
+      expect(await feedback()).toBe(false);
+      h.config.feedback = { secretKey: "secret" } as typeof h.config.feedback;
+      expect(await feedback()).toBe(true);
+      h.config.feedback = undefined;
+    });
+
     it("provisions users with admin rights from IdP groups", async () => {
       const me = await call(admin, "GET", "/api/me");
       expect(me.body).toMatchObject({ email: "root@example.com", username: "root", isAdmin: true });

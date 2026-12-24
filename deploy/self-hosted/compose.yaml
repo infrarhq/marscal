@@ -16,7 +16,7 @@ services:
       retries: 40
 
   marscal:
-    image: ${MARSCAL_IMAGE:?Set MARSCAL_IMAGE to the image you built}
+    image: ${MARSCAL_IMAGE:?Set MARSCAL_IMAGE to a release or your own build}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -38,6 +38,8 @@ services:
       MARSCAL_ENCRYPTION_KEY: ${MARSCAL_ENCRYPTION_KEY:?Run sh setup.sh}
       MARSCAL_METRICS_TOKEN: ${MARSCAL_METRICS_TOKEN:?Run sh setup.sh}
       MARSCAL_EMBED_ORIGINS: ${MARSCAL_EMBED_ORIGINS:-}
+      # No value here: Compose takes it from .env and leaves it out when unset.
+      MARSCAL_VIDEO_URL_TEMPLATE:
       MARSCAL_EMAIL_LOGIN: ${MARSCAL_EMAIL_LOGIN:-false}
       MARSCAL_EMAIL_LOGIN_DOMAINS: ${MARSCAL_EMAIL_LOGIN_DOMAINS:-}
       MARSCAL_ADMIN_EMAILS: ${MARSCAL_ADMIN_EMAILS:-}

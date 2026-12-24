@@ -219,7 +219,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       "MARSCAL_ENCRYPTION_KEY must be 32 bytes, base64 encoded (openssl rand -base64 32)",
     );
   }
-  const videoUrlTemplate = env.MARSCAL_VIDEO_URL_TEMPLATE ?? "https://meet.jit.si/marscal-{uuid}";
+  const videoUrlTemplate = env.MARSCAL_VIDEO_URL_TEMPLATE || "https://meet.jit.si/marscal-{uuid}";
   if (!videoUrlTemplate.includes("{uuid}")) {
     throw new Error("MARSCAL_VIDEO_URL_TEMPLATE must contain {uuid}");
   }

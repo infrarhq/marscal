@@ -8,7 +8,7 @@ if [ -f ../../Dockerfile ] && [ -f ../../apps/api/package.json ]; then
 fi
 if [ ! -f .env ]; then
   cat > .env <<'SETTINGS'
-# Copy outside the source tree. Use an immutable local tag or a registry digest.
+# A release, for example ghcr.io/infrarhq/marscal:0.1.0, or the tag of your own build.
 MARSCAL_IMAGE=
 MARSCAL_PUBLIC_URL=
 MARSCAL_PORT=3000
@@ -35,6 +35,10 @@ SMTP_PASSWORD=
 
 # Leave empty to restrict embedding to your own site.
 MARSCAL_EMBED_ORIGINS=
+
+# Video calls open on the public Jitsi service unless you set your own address.
+# It must contain {uuid}, for example 'https://meet.example.org/{uuid}'.
+MARSCAL_VIDEO_URL_TEMPLATE=
 SETTINGS
   echo "Fill in .env, then run sh setup.sh again."
   exit 0
