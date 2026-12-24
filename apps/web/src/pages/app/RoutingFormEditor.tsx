@@ -1,4 +1,4 @@
-import { publicPath } from "@marscal/contracts";
+import { publicPath, slugify } from "@marscal/contracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, api } from "../../api";
@@ -22,7 +22,7 @@ import {
 } from "../../components/routing/ResponsesTable";
 import { ProblemList, RoutesEditor } from "../../components/routing/RouteEditor";
 import { TryGuest } from "../../components/routing/TryGuest";
-import { apiErrorText, SLUG_RE, slugify, useManagedTeams } from "../../components/teams/util";
+import { apiErrorText, SLUG_RE, useManagedTeams } from "../../components/teams/util";
 import {
   Alert,
   buttonClass,

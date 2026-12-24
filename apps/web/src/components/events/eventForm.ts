@@ -81,18 +81,6 @@ export function splitMinutes(m: number): { value: string; unit: Unit } {
   return { value: String(m), unit: "minutes" };
 }
 
-/** "Intro call!" → "intro-call" (fits the API slug pattern). */
-export function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+/, "")
-    .slice(0, 63)
-    .replace(/-+$/, "");
-}
-
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 /** Editor state. Free numeric inputs stay strings so fields can be cleared while typing. */

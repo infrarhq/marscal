@@ -1,3 +1,4 @@
+import { slugify } from "@marscal/contracts";
 import { type ReactNode, useId, useState } from "react";
 import { useT } from "../../i18n";
 import { formatDuration } from "../../lib/time";
@@ -12,7 +13,6 @@ import {
   eventColorVars,
   type LocationKind,
   MAX_DURATION_OPTIONS,
-  slugify,
 } from "./eventForm";
 
 export interface SectionProps {

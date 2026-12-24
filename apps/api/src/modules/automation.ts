@@ -11,7 +11,7 @@ import { Type as T } from "@sinclair/typebox";
 import type { AppDeps, TypedApp } from "../app.js";
 import { requireTeamManager, requireUser } from "../auth/guard.js";
 import type { SessionUser } from "../auth/sessions.js";
-import { type Queryable, withTx } from "../db/pool.js";
+import { type Db, type Queryable, withTx } from "../db/pool.js";
 import { enqueue } from "../jobs/queue.js";
 import { audit } from "../lib/audit.js";
 import { newToken } from "../lib/crypto.js";
@@ -43,6 +43,146 @@ function assertPublicUrl(raw: string, allowPrivate: boolean): void {
   } catch (err) {
     throw badRequest("private_url", (err as Error).message);
   }
+}
+
+// ── Workflows ─────────────────────────────────────────────────────────────
+
+/** A reminder to the guests of one's own events is part of Personal. The rest needs Team. */
+export const isPersonalReminder = (w: Partial<WorkflowInput> | undefined): boolean =>
+  w?.trigger === "before_start" && w.action === "email_attendees" && !w.teamId;
+
+const workflowSelect = `
+  SELECT w.id, w.name, w.trigger, w.offset_minutes AS "offsetMinutes", w.action, w.email_to AS "emailTo",
+         w.subject, w.body, w.active, w.team_id AS "teamId",
+         COALESCE((SELECT array_agg(event_type_id) FROM workflow_event_types WHERE workflow_id = w.id), '{}') AS "eventTypeIds"
+    FROM workflows w`;
+
+async function ownedWorkflow(db: Queryable, id: string, user: SessionUser) {
+  const { rows } = await db.query<{ user_id: string | null; team_id: string | null }>(
+    "SELECT user_id, team_id FROM workflows WHERE id = $1",
+    [id],
+  );
+  if (!rows[0]) throw notFound("Workflow");
+  await assertOwner(db, rows[0], user);
+  return rows[0];
+}
+
+/** Workflows may only target events their owner controls. */
+async function linkEventTypes(
+  tx: Queryable,
+  workflowId: string,
+  ids: string[],
+  owner: { userId: string | null; teamId: string | null },
+) {
+  if (ids.length) {
+    const { rows } = await tx.query<{ id: string }>(
+      "SELECT id FROM event_types WHERE id = ANY($1::uuid[]) AND (($2::uuid IS NOT NULL AND user_id = $2) OR ($3::uuid IS NOT NULL AND team_id = $3))",
+      [ids, owner.userId, owner.teamId],
+    );
+    if (rows.length !== new Set(ids).size)
+      throw badRequest("invalid_event_types", "Pick event types owned by the same user or team");
+  }
+  await tx.query("DELETE FROM workflow_event_types WHERE workflow_id = $1", [workflowId]);
+  for (const id of new Set(ids))
+    await tx.query(
+      "INSERT INTO workflow_event_types (workflow_id, event_type_id) VALUES ($1, $2)",
+      [workflowId, id],
+    );
+}
+
+function validateWorkflow(b: WorkflowInput): void {
+  if (b.action === "email_address" && !b.emailTo)
+    throw badRequest("email_required", "Enter the address to email");
+}
+
+async function loadWorkflow(db: Queryable, id: string): Promise<Workflow> {
+  const { rows } = await db.query<Workflow>(`${workflowSelect} WHERE w.id = $1`, [id]);
+  return rows[0] as Workflow;
+}
+
+export async function listWorkflows(
+  db: Queryable,
+  user: Pick<SessionUser, "id" | "isAdmin">,
+): Promise<Workflow[]> {
+  const { rows } = await db.query<Workflow>(
+    `${workflowSelect}
+      WHERE w.user_id = $1 OR w.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1 AND role IN ('owner', 'admin'))
+         OR ($2 AND w.team_id IS NOT NULL)
+      ORDER BY w.created_at`,
+    [user.id, user.isAdmin],
+  );
+  return rows;
+}
+
+export async function createWorkflow(
+  db: Db,
+  user: SessionUser,
+  input: WorkflowInput,
+): Promise<Workflow> {
+  validateWorkflow(input);
+  await assertScope(db, input.teamId, user);
+  const owner = { userId: input.teamId ? null : user.id, teamId: input.teamId ?? null };
+  const id = await withTx(db, async (tx) => {
+    const { rows } = await tx.query<{ id: string }>(
+      `INSERT INTO workflows (user_id, team_id, name, trigger, offset_minutes, action, email_to, subject, body, active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      [
+        owner.userId,
+        owner.teamId,
+        input.name,
+        input.trigger,
+        input.offsetMinutes ?? 0,
+        input.action,
+        input.emailTo ?? null,
+        input.subject,
+        input.body,
+        input.active ?? true,
+      ],
+    );
+    await linkEventTypes(tx, rows[0]?.id as string, input.eventTypeIds, owner);
+    return rows[0]?.id as string;
+  });
+  return loadWorkflow(db, id);
+}
+
+/** `change` sees the workflow as it is now. The lock keeps changes at the same time apart. */
+export async function updateWorkflow(
+  db: Db,
+  user: SessionUser,
+  id: string,
+  change: (current: Workflow) => WorkflowInput,
+): Promise<Workflow> {
+  return withTx(db, async (tx) => {
+    await tx.query("SELECT 1 FROM workflows WHERE id = $1 FOR NO KEY UPDATE", [id]);
+    const owner = await ownedWorkflow(tx, id, user);
+    const input = change(await loadWorkflow(tx, id));
+    validateWorkflow(input);
+    await tx.query(
+      `UPDATE workflows SET name = $2, trigger = $3, offset_minutes = $4, action = $5, email_to = $6, subject = $7, body = $8,
+              active = $9, updated_at = now() WHERE id = $1`,
+      [
+        id,
+        input.name,
+        input.trigger,
+        input.offsetMinutes ?? 0,
+        input.action,
+        input.emailTo ?? null,
+        input.subject,
+        input.body,
+        input.active ?? true,
+      ],
+    );
+    await linkEventTypes(tx, id, input.eventTypeIds, {
+      userId: owner.user_id,
+      teamId: owner.team_id,
+    });
+    return loadWorkflow(tx, id);
+  });
+}
+
+export async function deleteWorkflow(db: Queryable, user: SessionUser, id: string): Promise<void> {
+  await ownedWorkflow(db, id, user);
+  await db.query("DELETE FROM workflows WHERE id = $1", [id]);
 }
 
 export async function automationRoutes(app: TypedApp, { db, box, config }: AppDeps): Promise<void> {
@@ -170,93 +310,15 @@ export async function automationRoutes(app: TypedApp, { db, box, config }: AppDe
 
   // ── Workflows ───────────────────────────────────────────────────────────
 
-  const workflowSelect = `
-    SELECT w.id, w.name, w.trigger, w.offset_minutes AS "offsetMinutes", w.action, w.email_to AS "emailTo",
-           w.subject, w.body, w.active, w.team_id AS "teamId",
-           COALESCE((SELECT array_agg(event_type_id) FROM workflow_event_types WHERE workflow_id = w.id), '{}') AS "eventTypeIds"
-      FROM workflows w`;
-
-  async function ownedWorkflow(id: string, user: SessionUser) {
-    const { rows } = await db.query<{ user_id: string | null; team_id: string | null }>(
-      "SELECT user_id, team_id FROM workflows WHERE id = $1",
-      [id],
-    );
-    if (!rows[0]) throw notFound("Workflow");
-    await assertOwner(db, rows[0], user);
-    return rows[0];
-  }
-
-  /** Workflows may only target events their owner controls. */
-  async function linkEventTypes(
-    tx: Queryable,
-    workflowId: string,
-    ids: string[],
-    owner: { userId: string | null; teamId: string | null },
-  ) {
-    if (ids.length) {
-      const { rows } = await tx.query<{ id: string }>(
-        "SELECT id FROM event_types WHERE id = ANY($1::uuid[]) AND (($2::uuid IS NOT NULL AND user_id = $2) OR ($3::uuid IS NOT NULL AND team_id = $3))",
-        [ids, owner.userId, owner.teamId],
-      );
-      if (rows.length !== new Set(ids).size)
-        throw badRequest("invalid_event_types", "Pick event types owned by the same user or team");
-    }
-    await tx.query("DELETE FROM workflow_event_types WHERE workflow_id = $1", [workflowId]);
-    for (const id of new Set(ids))
-      await tx.query(
-        "INSERT INTO workflow_event_types (workflow_id, event_type_id) VALUES ($1, $2)",
-        [workflowId, id],
-      );
-  }
-
-  function validateWorkflow(b: WorkflowInput): void {
-    if (b.action === "email_address" && !b.emailTo)
-      throw badRequest("email_required", "Enter the address to email");
-  }
-
-  app.get("/api/workflows", { schema: { response: { 200: T.Array(Workflow) } } }, async (req) => {
-    const user = requireUser(req);
-    const { rows } = await db.query(
-      `${workflowSelect}
-        WHERE w.user_id = $1 OR w.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1 AND role IN ('owner', 'admin'))
-           OR ($2 AND w.team_id IS NOT NULL)
-        ORDER BY w.created_at`,
-      [user.id, user.isAdmin],
-    );
-    return rows;
-  });
+  app.get("/api/workflows", { schema: { response: { 200: T.Array(Workflow) } } }, async (req) =>
+    listWorkflows(db, requireUser(req)),
+  );
 
   app.post(
     "/api/workflows",
     { schema: { body: WorkflowInput, response: { 201: Workflow } } },
-    async (req, reply) => {
-      const user = requireUser(req);
-      validateWorkflow(req.body);
-      await assertScope(db, req.body.teamId, user);
-      const owner = { userId: req.body.teamId ? null : user.id, teamId: req.body.teamId ?? null };
-      const id = await withTx(db, async (tx) => {
-        const { rows } = await tx.query<{ id: string }>(
-          `INSERT INTO workflows (user_id, team_id, name, trigger, offset_minutes, action, email_to, subject, body, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-          [
-            owner.userId,
-            owner.teamId,
-            req.body.name,
-            req.body.trigger,
-            req.body.offsetMinutes ?? 0,
-            req.body.action,
-            req.body.emailTo ?? null,
-            req.body.subject,
-            req.body.body,
-            req.body.active ?? true,
-          ],
-        );
-        await linkEventTypes(tx, rows[0]?.id as string, req.body.eventTypeIds, owner);
-        return rows[0]?.id as string;
-      });
-      const { rows } = await db.query(`${workflowSelect} WHERE w.id = $1`, [id]);
-      return reply.code(201).send(rows[0]);
-    },
+    async (req, reply) =>
+      reply.code(201).send(await createWorkflow(db, requireUser(req), req.body)),
   );
 
   app.put(
@@ -264,43 +326,14 @@ export async function automationRoutes(app: TypedApp, { db, box, config }: AppDe
     {
       schema: { params: T.Object({ id: Uuid }), body: WorkflowInput, response: { 200: Workflow } },
     },
-    async (req) => {
-      const user = requireUser(req);
-      validateWorkflow(req.body);
-      const current = await ownedWorkflow(req.params.id, user);
-      await withTx(db, async (tx) => {
-        await tx.query(
-          `UPDATE workflows SET name = $2, trigger = $3, offset_minutes = $4, action = $5, email_to = $6, subject = $7, body = $8,
-                active = $9, updated_at = now() WHERE id = $1`,
-          [
-            req.params.id,
-            req.body.name,
-            req.body.trigger,
-            req.body.offsetMinutes ?? 0,
-            req.body.action,
-            req.body.emailTo ?? null,
-            req.body.subject,
-            req.body.body,
-            req.body.active ?? true,
-          ],
-        );
-        await linkEventTypes(tx, req.params.id, req.body.eventTypeIds, {
-          userId: current.user_id,
-          teamId: current.team_id,
-        });
-      });
-      const { rows } = await db.query(`${workflowSelect} WHERE w.id = $1`, [req.params.id]);
-      return rows[0];
-    },
+    async (req) => updateWorkflow(db, requireUser(req), req.params.id, () => req.body),
   );
 
   app.delete(
     "/api/workflows/:id",
     { schema: { params: T.Object({ id: Uuid }) } },
     async (req, reply) => {
-      const user = requireUser(req);
-      await ownedWorkflow(req.params.id, user);
-      await db.query("DELETE FROM workflows WHERE id = $1", [req.params.id]);
+      await deleteWorkflow(db, requireUser(req), req.params.id);
       return reply.code(204).send();
     },
   );

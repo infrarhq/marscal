@@ -1,5 +1,6 @@
 # Single container: the API serves the built web app on one port.
-FROM node:24-alpine AS build
+# The build runs once, on the processor of the machine that builds, and serves every platform.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src
 RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -12,6 +13,8 @@ COPY . .
 RUN pnpm --filter @marscal/web build \
  && pnpm --filter @marscal/api build \
  && pnpm --filter @marscal/api deploy --prod --legacy /out
+# Compiled packages would only work on the processor of the build.
+RUN found=$(find /out -name "*.node"); test -z "$found" || { echo "Compiled: $found" >&2; exit 1; }
 
 FROM node:24-alpine
 WORKDIR /app

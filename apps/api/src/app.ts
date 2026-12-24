@@ -8,7 +8,7 @@ import fastifyStatic from "@fastify/static";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import { parsePublicPath } from "@marscal/contracts";
+import { parsePublicPath, type WorkflowInput } from "@marscal/contracts";
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyInstance,
@@ -51,7 +51,7 @@ import { AUTHORIZE_PATH, oauthRoutes } from "./mcp/oauth.js";
 import { MCP_PATH, mcpRoutes } from "./mcp/server.js";
 import { adminRoutes } from "./modules/admin.js";
 import { authenticationRoutes } from "./modules/authentication.js";
-import { automationRoutes } from "./modules/automation.js";
+import { automationRoutes, isPersonalReminder } from "./modules/automation.js";
 import { type Notifier, OutboxNotifier } from "./modules/bookings/notifier.js";
 import { bookingRoutes } from "./modules/bookings/routes.js";
 import { BookingService } from "./modules/bookings/service.js";
@@ -319,9 +319,7 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
       // The matched route, not the raw address: `/api/%74eams` reaches the same handler.
       const path = req.routeOptions.url ?? "";
       const write = ["POST", "PUT", "PATCH"].includes(req.method);
-      const body = req.body as { trigger?: string; action?: string; teamId?: string } | undefined;
-      const personalReminder =
-        body?.trigger === "before_start" && body.action === "email_attendees" && !body.teamId;
+      const personalReminder = isPersonalReminder(req.body as Partial<WorkflowInput> | undefined);
       if (
         (req.user?.viaApiKey && !path.startsWith("/api/auth/")) ||
         (write && /^\/api\/(teams|routing-forms|webhooks|api-keys)(\/|$)/.test(path)) ||

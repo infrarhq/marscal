@@ -1,12 +1,12 @@
 import type { Team, TeamMember, TeamRole } from "@marscal/contracts";
-import { publicPath } from "@marscal/contracts";
+import { publicPath, slugify } from "@marscal/contracts";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { ApiError, api } from "../../api";
 import { useT } from "../../i18n";
 import { useMe } from "../../session";
 import { Icon } from "../icons";
 import { Alert, Badge, Button, CopyButton, Dialog, Field, Input, Popover, useAction } from "../ui";
-import { apiErrorText, SLUG_RE, slugify } from "./util";
+import { apiErrorText, SLUG_RE } from "./util";
 
 export const TEAM_ROLES: TeamRole[] = ["owner", "admin", "member"];
 

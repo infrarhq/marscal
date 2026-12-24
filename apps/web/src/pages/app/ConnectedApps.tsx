@@ -94,6 +94,13 @@ function ConnectGuide({ url }: { url: string }) {
   );
 }
 
+/** What the person allowed, as the key of its text. */
+function access({ scopes }: ConnectedApp) {
+  const write = scopes.includes("marscal:write");
+  if (scopes.includes("marscal:manage")) return write ? "all" : "manage";
+  return write ? "write" : "read";
+}
+
 function AppRow({
   app,
   removing,
@@ -125,7 +132,7 @@ function AppRow({
       </div>
       <div className="ak-cell">
         <span className="ak-cell-label">{t("apps.col.access")}</span>
-        {t(app.scopes.includes("marscal:write") ? "apps.access.write" : "apps.access.read")}
+        {t(`apps.access.${access(app)}`)}
       </div>
       <div className="ak-cell">
         <span className="ak-cell-label">{t("apps.col.lastUsed")}</span>

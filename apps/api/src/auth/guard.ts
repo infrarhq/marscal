@@ -14,6 +14,14 @@ export function requireUser(req: FastifyRequest): SessionUser {
   return req.user;
 }
 
+/** Who makes a change and from where: a request, or a connected app acting for a person. */
+export interface Actor {
+  user: SessionUser;
+  ip: string;
+}
+
+export const actorOf = (req: FastifyRequest): Actor => ({ user: requireUser(req), ip: req.ip });
+
 export function requireAdmin(req: FastifyRequest): SessionUser {
   const user = requireUser(req);
   if (!user.isAdmin) throw forbidden("Instance admin required");

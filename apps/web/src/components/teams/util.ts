@@ -8,18 +8,6 @@ import { errorMessage } from "../ui";
 
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
-/** URL-safe slug from a display name: "Sales Team Italia" → "sales-team-italia". */
-export function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+/, "")
-    .slice(0, 63)
-    .replace(/-+$/, "");
-}
-
 /**
  * Error text for an API failure, with friendlier copy for known error codes.
  * `codes` maps an API error code to an i18n key.
