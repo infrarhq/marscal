@@ -82,6 +82,7 @@ there is no button and nothing leaves the installation.
 | Variable | Meaning |
 |---|---|
 | `INFRAR_FEEDBACK_SECRET_KEY` | Key of the Infrar namespace that receives reports |
+| `LANDING_FEEDBACK` | `true` when building the website adds the button there too; off by default |
 | `INFRAR_FEEDBACK_API_URL` | Infrar address |
 | `INFRAR_FEEDBACK_SERVICE_NAME`, `INFRAR_FEEDBACK_LOG_SERVICES` | Name of this service and others whose logs a report may include |
 | `INFRAR_FEEDBACK_LOG_MAX_LINES`, `INFRAR_FEEDBACK_LOG_MAX_BYTES`, `INFRAR_FEEDBACK_LOG_RETENTION_SECONDS` | Limits on those logs |
