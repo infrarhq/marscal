@@ -8,19 +8,27 @@ import type {
   AuditEntry,
   AuthConfig,
   AuthenticationOverview,
+  AuthorizationDecision,
+  AuthorizationQuery,
+  AuthorizationRequest,
+  AuthorizationResult,
   BillingLink,
   Booking,
   BookingCreated,
   BookingRequest,
   BookingScope,
   CaldavConnectInput,
+  CalendarReading,
   CalendarsOverview,
+  CalendarsUse,
+  CalendarUse,
   ChangeMeetingLink,
   CheckoutRequest,
   CloudBilling,
   CloudOverview,
   CompanyProfile,
   CompanyProfileUpdate,
+  ConnectedApps,
   EmailLoginResult,
   EmailLoginStart,
   EmailLoginVerify,
@@ -179,6 +187,14 @@ export const api = {
   createApiKey: (b: ApiKeyInput) => post<ApiKeyCreated>("/api/api-keys", b),
   deleteApiKey: (id: string) => del(`/api/api-keys/${id}`),
 
+  // Connected apps
+  authorization: (request: AuthorizationQuery) =>
+    get<AuthorizationRequest>(`/api/oauth/authorization?${qs(request)}`),
+  decideAuthorization: (b: AuthorizationDecision) =>
+    post<AuthorizationResult>("/api/oauth/authorization", b),
+  connectedApps: () => get<ConnectedApps>("/api/connected-apps"),
+  disconnectApp: (id: string) => del(`/api/connected-apps/${id}`),
+
   // Teams
   teams: () => get<Team[]>("/api/teams"),
   team: (id: string) => get<Team>(`/api/teams/${id}`),
@@ -257,12 +273,17 @@ export const api = {
   // Calendars
   calendars: () => get<CalendarsOverview>("/api/calendars"),
   connectCaldav: (b: CaldavConnectInput) => post<CalendarsOverview>("/api/calendars/caldav", b),
-  oauthConnectUrl: (provider: "google" | "microsoft") => `/api/calendars/${provider}/connect`,
+  oauthConnectUrl: (provider: "google" | "microsoft", reconnect?: string) =>
+    `/api/calendars/${provider}/connect${reconnect ? `?reconnect=${reconnect}` : ""}`,
   refreshCalendarConnection: (id: string) =>
     post<CalendarsOverview>(`/api/calendars/connections/${id}/refresh`),
   deleteCalendarConnection: (id: string) => del(`/api/calendars/connections/${id}`),
   updateCalendar: (id: string, checkConflicts: boolean) =>
     patch<CalendarsOverview>(`/api/calendars/${id}`, { checkConflicts }),
+  setCalendarsUse: (calendarIds: string[], use: CalendarUse) =>
+    patch<CalendarsOverview>("/api/calendars", { calendarIds, use } satisfies CalendarsUse),
+  readCalendars: (calendarIds: string[]) =>
+    post<CalendarReading[]>("/api/calendars/readings", { calendarIds }),
   setDestinationCalendar: (calendarId: string | null) =>
     put<CalendarsOverview>("/api/calendars/destination", { calendarId }),
 

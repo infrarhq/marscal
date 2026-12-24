@@ -11,6 +11,8 @@ export default {
   "calendars.destination.missing": "Choose a calendar below so new bookings appear in it.",
   "calendars.destination.missingNoWritable":
     "None of your connected calendars accept new events. Connect one that does.",
+  "calendars.destination.goneTitle": "This calendar no longer exists",
+  "calendars.destination.gone": "New bookings cannot be added to {calendar}. Choose another one.",
   "calendars.destination.title": "Add new bookings to",
   "calendars.destination.readOnlyNote": "Read only calendars cannot receive events.",
   "calendars.destination.none": "Don't add bookings to a calendar",
@@ -32,10 +34,8 @@ export default {
   "calendars.errorTitle": "We could not sync this account",
   "calendars.errorUnknown": "The server did not say why. Try refreshing, or reconnect the account.",
   "calendars.errorImpact": "Busy times from this account are not checked until it syncs again.",
-  "calendars.reconnectNote":
-    "Reconnecting adds the account again, then you can disconnect this one.",
+  "calendars.reconnectNote": "Reconnecting keeps your calendars and their settings.",
   "calendars.reconnect": "Reconnect",
-  "calendars.reconnectUnavailable": "{provider} is not configured by your administrator.",
   "calendars.paused": "Paused until the account syncs",
   "calendars.synced": "Synced {when}",
   "calendars.lastSynced": "Last synced {when}",
@@ -55,6 +55,8 @@ export default {
   "calendars.checkConflicts": "Check for conflicts",
   "calendars.checkConflictsFor": "Check {name} for conflicts",
   "calendars.readOnly": "Read only",
+  "calendars.new": "New",
+  "calendars.missing": "No longer in this account",
 
   "calendars.connect.title": "Connect a calendar",
   "calendars.connect.description": "Add as many accounts as you need.",
@@ -65,7 +67,7 @@ export default {
   "calendars.connect.short.google": "Workspace",
   "calendars.connect.short.microsoft": "Outlook",
   "calendars.connect.short.caldav": "Any server",
-  "calendars.connect.short.unavailable": "Not set up",
+  "calendars.connect.short.unavailable": "Not available",
   "calendars.connect.short.connected": "Connected",
   "calendars.connect.button": "Connect",
   "calendars.connect.add": "Add",
@@ -73,8 +75,12 @@ export default {
   "calendars.connect.buttonFor": "Connect {provider}",
   "calendars.connect.caldavButton": "Connect CalDAV",
   "calendars.connect.oauthButton": "Connect {provider}",
-  "calendars.connect.notConfigured": "Not configured by your administrator.",
-  "calendars.connect.notConfiguredList": "Not configured by your administrator: {providers}.",
+  "calendars.unavailable.cloud": "Not available on Marscal Cloud yet: {providers}.",
+  "calendars.unavailable.admin":
+    "Not set up on this server yet: {providers}. It needs an OAuth app in the server's configuration.",
+  "calendars.unavailable.member":
+    "Not set up on this server yet: {providers}. Ask your administrator.",
+  "calendars.unavailable.guide": "How to set it up",
   "calendars.connect.encrypted":
     "CalDAV passwords are stored encrypted. Use an app password if your provider offers one.",
 

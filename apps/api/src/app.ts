@@ -28,7 +28,7 @@ import {
 import { emailLoginRoutes } from "./auth/email-login.js";
 import { identityAdmitted } from "./auth/invitations.js";
 import { authRoutes, SESSION_COOKIE } from "./auth/routes.js";
-import { API_KEY_PREFIX, findApiKeyUser, findSessionUser } from "./auth/sessions.js";
+import { API_KEY_PREFIX, findApiKeyUser, findAppUser, findSessionUser } from "./auth/sessions.js";
 import { CalendarService, type ClientFactory } from "./calendars/service.js";
 import { requireCloudTeam } from "./cloud.js";
 import type { Config } from "./config.js";
@@ -46,6 +46,9 @@ import { JobWorker } from "./jobs/queue.js";
 import { HttpError, PG, pgCode } from "./lib/errors.js";
 import { Metrics } from "./lib/metrics.js";
 import { SecretBox } from "./lib/secretbox.js";
+import { AppClients, type FetchClient } from "./mcp/clients.js";
+import { AUTHORIZE_PATH, oauthRoutes } from "./mcp/oauth.js";
+import { MCP_PATH, mcpRoutes } from "./mcp/server.js";
 import { adminRoutes } from "./modules/admin.js";
 import { authenticationRoutes } from "./modules/authentication.js";
 import { automationRoutes } from "./modules/automation.js";
@@ -115,6 +118,8 @@ export interface BuildOptions {
   notifier?: Notifier;
   mailer?: Mailer;
   calendarClientFactory?: ClientFactory;
+  /** Reads the document in which an app that wants to connect describes itself. */
+  appClientFetch?: FetchClient;
   /** Per-IP limits on public endpoints; off only in tests. */
   rateLimit?: boolean;
   /** Process-level Prometheus metrics (CPU, memory); off in tests. */
@@ -269,6 +274,12 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
   app.decorateRequest("user", undefined);
   if (shared) scopeRequests(app, shared, config);
   app.addHook(shared ? "preHandler" : "onRequest", async (req) => {
+    // Tokens of connected apps work here and nowhere else, and nothing else works here.
+    if (req.routeOptions.url === MCP_PATH) {
+      const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
+      if (token) req.user = await findAppUser(db, token);
+      return;
+    }
     if (!req.url.startsWith("/api/") || req.url.startsWith("/api/public/")) return;
     const auth = req.headers.authorization;
     if (auth?.startsWith(`Bearer ${API_KEY_PREFIX}`)) {
@@ -389,6 +400,8 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
   ]) {
     await register(app, deps);
   }
+  await oauthRoutes(app, { config, db, clients: new AppClients(opts.appClientFetch) });
+  await mcpRoutes(app, deps);
   if (config.cloud?.stripe) {
     const { stripeRoutes } = await import("./billing/routes.js");
     await stripeRoutes(app, deps, opts.stripeClient);
@@ -403,7 +416,7 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
       const page = req.method === "GET" || req.method === "HEAD";
       if (page && !req.url.startsWith("/api/") && !req.url.startsWith("/scim/")) {
         const path = req.url.split("?")[0] ?? "/";
-        if (path === "/" || path === "/login" || path === "/app" || path.startsWith("/app/"))
+        if (["/", "/login", "/app", AUTHORIZE_PATH].includes(path) || path.startsWith("/app/"))
           return reply.sendFile("index.html");
         const loadSlug = async () =>
           (

@@ -59,6 +59,7 @@ You also need one way to sign in: `OIDC_ISSUER`, `MARSCAL_EMAIL_LOGIN=true`, or 
 | `MARSCAL_DEFAULT_TIMEZONE` | `UTC` | |
 | `MARSCAL_EMBED_ORIGINS` | `*` | Sites that may embed booking pages, separated by commas |
 | `MARSCAL_CORS_ORIGINS` | | Sites that may call the public API from a browser |
+| `MARSCAL_CALENDAR_REVIEW` | | Who can compare their connected calendars in **Calendar review**: email addresses separated by commas, or `*` for everybody |
 | `MARSCAL_CALDAV_ALLOW_PRIVATE` | `true` | `false` refuses calendar servers on private networks. Always refused when offering Marscal as a service |
 | `MARSCAL_WEBHOOKS_ALLOW_PRIVATE` | `false` | Allows webhooks to private networks |
 | `MARSCAL_METRICS_TOKEN` | | Bearer token for `/metrics`. Empty: open |

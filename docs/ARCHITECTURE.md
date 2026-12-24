@@ -44,6 +44,7 @@ marscal/
 │   │       ├── modules/         HTTP routes: users, teams, admin, schedules, out-of-office,
 │   │       │                    event-types, bookings, calendars, automation (webhooks,
 │   │       │                    workflows), routing-forms, insights, public, scim
+│   │       ├── mcp/             Connected apps: OAuth server, MCP endpoint and its tools
 │   │       ├── modules/bookings BookingService: availability, booking, seats, series, changes
 │   │       ├── calendars/       CalDAV, Google, Microsoft clients; busy lookup; sync
 │   │       ├── notifications/   Booking details, email templates, iCalendar, mailers, i18n
@@ -69,6 +70,7 @@ marscal/
 | `users` | One row per person. OIDC identity (`issuer` + `subject`), or pending until first sign in when created by SCIM. Locale, time format, destination calendar. |
 | `authentication_settings`, `sso_configurations`, `sso_recovery_codes` | Organisation SSO, encrypted immutable drafts, tested activation and short-lived email proof. |
 | `sessions`, `api_keys` | Opaque tokens stored as sha256 hashes. Sessions keep the ID token for RP-initiated logout. |
+| `oauth_grants`, `oauth_tokens` | Connected apps: what one person allowed one app, and its codes and tokens as sha256 hashes. |
 | `teams`, `team_members` | Owner, admin and member roles. A membership's `source` is `manual` or `idp`. |
 | `group_mappings` | IdP group → team + role. `idp` memberships mirror these exactly. |
 | `scim_groups`, `scim_group_members` | Groups pushed over SCIM; they feed `users.idp_groups`. |
@@ -142,7 +144,9 @@ Google Meet and Microsoft Teams conferences are created from the booking outbox
 before confirmation emails are composed. The organiser's native calendar event
 is retained as an `is_conference` booking reference so ordinary mirror refreshes
 do not recreate rooms. Pending provider generation persists its reference and
-retries. Google uses a deterministic event/request ID; Microsoft uses a stable
+retries. After four attempts, about seven minutes, the emails go out without the
+link and tell the host; `booking.late_link` keeps trying and sends the link to
+everybody when it exists. Google uses a deterministic event/request ID; Microsoft uses a stable
 transaction ID. Cancellation removes the native calendar event.
 
 An organiser can request a replacement link for one upcoming, accepted online
@@ -166,6 +170,17 @@ six hours, wait for their own retries. Because an upsert first deletes the
 booking's references, a changed destination moves the event out of the former
 one.
 
+In the same turn `CalendarService.checkConnections` reads the calendar list of every
+account that nobody checked for an hour. New calendars are added; a calendar the account no
+longer lists is marked, skipped in busy lookups and forgotten after 30 days unless it is
+the destination. When an account in use keeps failing, its owner gets one email through
+the outbox: after two refused sign ins in a row, or after a day of any other error.
+
+Calendar review reads events only on request, ten calendars at a time, and passes them to
+the browser without storing them. The rules are pure functions in
+`packages/core/src/calendar-review.ts`, which the page runs, so the server never holds
+everything a person has planned. API keys and connected apps cannot use this reading.
+
 ## Identity
 
 - Authorization code flow with PKCE, state and nonce via `openid-client`.
@@ -182,7 +197,7 @@ one.
   self-hosted instances. `users.removed_at` retains an inactive identity record
   so bookings keep their host and SSO cannot recreate access. Removed users are
   absent from member directories and cannot be re-enabled by SCIM or the disable
-  switch. Sessions, API keys, MFA credentials/challenges, teams, cloud hosting and
+  switch. Sessions, API keys, connected apps, MFA credentials/challenges, teams, cloud hosting and
   outstanding invitations are revoked atomically. Personal events are hidden and
   automations disabled. Existing bookings and their calendar references remain;
   admins can find and manage bookings belonging to removed hosts. Teams that
@@ -314,6 +329,33 @@ reads separately from booking locks, checks the current subscription and paid in
 commits the event ID with the new state. Booking, membership and workflow checks use the
 local allowance and expiry. A checkout redirect is only a cue to refresh Billing.
 
+## Connected apps
+
+`/mcp` is a stateless MCP endpoint over HTTP. It has no session store, so any replica can answer.
+`mcp/tools.ts` lists the tools. They call the same functions as the REST routes, with the same
+checks for the person. Changes go through `BookingService`, so emails and calendar writes stay in
+the outbox.
+
+Marscal is the OAuth 2.1 authorization server for this endpoint alone:
+
+- An app identifies itself with the https address of a metadata document. There is no
+  registration and no client secret. The document is read with the same guards as webhooks: public
+  addresses only, no redirects, a size and a time limit.
+- The consent page shows the host of that address, because the app chooses its own name. The
+  return address must be in the document. Only the port of a loopback address may differ.
+- PKCE with S256 is required. A code lives two minutes and works once.
+- An access token lives an hour. A refresh token lives 30 days and is replaced at each use. When a
+  code or an old refresh token comes back, the whole connection ends. A used refresh token still
+  works for a minute, for answers that got lost.
+- These tokens work at `/mcp` and nowhere else. Sessions and API keys do not work there.
+- Consent needs a browser session. An API key cannot connect an app.
+
+Guests write part of what the tools return. Lists leave their notes out. The detail puts them, and
+the reason a guest gave for cancelling, under `writtenByGuests`, and the instructions tell the app
+not to follow them. That lowers the risk of injected instructions but cannot remove it. The limits
+are the ones above: the rights of the person, the scopes they allowed, 60 changes in an hour and the
+audit log.
+
 ## Shared service
 
 With `MARSCAL_DEPLOYMENT=shared` one deployment serves many organisations. A workspace is
@@ -335,7 +377,7 @@ server never accepts that ID from a client.
 | Request | Selected by |
 |---|---|
 | App and account | Session token hash |
-| API key, SCIM | Token hash |
+| API key, SCIM, connected app | Token hash |
 | Email sign in | The address's proven account, else a new workspace, or an invitation ID |
 | Company sign in | Company address, then the signed sign in cookie |
 | Public person, booking, slot | Username, booking UID, event ID |
@@ -365,7 +407,8 @@ selected workspace. The Stripe lock is per workspace. Event metadata never selec
 
 A single worker finds workspaces with due jobs through a narrow database function.
 It claims each batch and executes handlers in the corresponding scope. Reconciliation
-selects only workspaces with potentially missing calendar events. Expiry runs once
+selects only workspaces with potentially missing calendar events, and the calendar check
+only those with an account that is due. Expiry runs once
 across the pool. Ordinary handler queries have no cross-workspace maintenance role.
 
 ## Security notes

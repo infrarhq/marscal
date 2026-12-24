@@ -7,6 +7,8 @@ import type { Config } from "./config.js";
 import type { SharedDatabase } from "./db/shared.js";
 import { keyedHash, sha256 } from "./lib/crypto.js";
 import { notFound } from "./lib/errors.js";
+import { oauthSecret } from "./mcp/oauth.js";
+import { MCP_PATH } from "./mcp/server.js";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const hash = (value: string) => sha256(value).toString("hex");
@@ -87,6 +89,11 @@ async function resolve(req: FastifyRequest, db: SharedDatabase, config: Config) 
   }
   const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, "");
   if (route.startsWith("/scim/")) return bearer ? db.resolve("scim", hash(bearer)) : null;
+  if (route === MCP_PATH) return bearer ? db.resolve("app", hash(bearer)) : null;
+  if (route === "/oauth/token" || route === "/oauth/revoke") {
+    const secret = oauthSecret(req.body);
+    return secret ? db.resolve("app", hash(secret)) : null;
+  }
   if (!route.startsWith("/api/")) return null;
   if (bearer?.startsWith(API_KEY_PREFIX)) return db.resolve("api_key", hash(bearer));
   const session = req.cookies[SESSION_COOKIE];

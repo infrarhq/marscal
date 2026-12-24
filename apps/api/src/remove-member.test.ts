@@ -56,6 +56,10 @@ describe.skipIf(!dbUp)("administrator membership removal", () => {
     await h.db.query("UPDATE users SET is_admin = true WHERE id = $1", [targetId]);
     teamId = (await target("POST", "/api/teams", { name: "Sales", slug: "sales" })).body.id;
     apiKey = (await target("POST", "/api/api-keys", { name: "Test key" })).body.key;
+    await h.db.query(
+      "INSERT INTO oauth_grants (user_id, client_id, client_name, scopes) VALUES ($1, 'https://app.test/id', 'App', '{marscal:read}')",
+      [targetId],
+    );
     invitationId = (await target("POST", "/api/invitations", { email: "pending@external.test" }))
       .body.id;
     eventId = (
@@ -138,6 +142,13 @@ describe.skipIf(!dbUp)("administrator membership removal", () => {
       ),
     ).toBe(true);
     expect(
+      (
+        await h.db.query("SELECT count(*)::int AS n FROM oauth_grants WHERE user_id = $1", [
+          targetId,
+        ])
+      ).rows[0].n,
+    ).toBe(0);
+    expect(
       (await h.db.query("SELECT count(*)::int AS n FROM sessions WHERE user_id = $1", [targetId]))
         .rows[0].n,
     ).toBe(0);
@@ -160,6 +171,12 @@ describe.skipIf(!dbUp)("administrator membership removal", () => {
       h.db.query(
         "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
         [targetId, Buffer.alloc(32, 2)],
+      ),
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      h.db.query(
+        "INSERT INTO oauth_grants (user_id, client_id, client_name, scopes) VALUES ($1, 'https://app.test/id', 'App', '{marscal:read}')",
+        [targetId],
       ),
     ).rejects.toMatchObject({ code: "23514" });
     const before = h.mailer.sent.length;

@@ -18,6 +18,8 @@ export interface OAuthApp {
 export interface Config {
   /** Operator launch gate: existing accounts can sign in, public registration is closed. */
   waitlistOnly?: boolean;
+  /** Who can review their calendars: lowercase email addresses, or `*` for everybody. */
+  calendarReview?: string[];
   /** Opt-in cloud deployment. Unset: every self-hosted feature is unrestricted. */
   cloud?: {
     /** One database for many organisations, each on its own plan. */
@@ -278,6 +280,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return {
     waitlistOnly: env.MARSCAL_WAITLIST_ONLY === "true",
+    calendarReview: list(env.MARSCAL_CALENDAR_REVIEW).map((v) => v.toLowerCase()),
     cloud: cloudMode
       ? {
           ...(stripe ? { stripe } : {}),

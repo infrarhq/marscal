@@ -1,12 +1,13 @@
 import type { CalendarConnection, CalendarProvider, CalendarsOverview } from "@marscal/contracts";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import { api } from "../../api";
 import { CaldavDialog } from "../../components/calendars/CaldavDialog";
 import {
   ConnectionCard,
   ProviderMark,
   providerName,
+  useUnavailable,
 } from "../../components/calendars/ConnectionCard";
 import "../../components/calendars/calendars.css";
 import { Icon } from "../../components/icons";
@@ -24,10 +25,12 @@ import {
   useToast,
 } from "../../components/ui";
 import { plural, useT } from "../../i18n";
-import { useSession } from "../../session";
+import { useMe, useSession } from "../../session";
 
 type OAuthProvider = "google" | "microsoft";
 const PROVIDERS: CalendarProvider[] = ["microsoft", "google", "caldav"];
+const SETUP_GUIDE = "https://github.com/infrarhq/marscal/blob/main/docs/integrations.md#calendars";
+
 /** Short tile names; the full product name is in the accessible label. */
 const TILE_NAME: Record<CalendarProvider, string> = {
   google: "Google",
@@ -239,7 +242,7 @@ export function CalendarsPanel({
             </div>
           ) : (
             <>
-              <AccountsHead connections={connections} />
+              <AccountsHead connections={connections} review={data.review} />
               <div className="cal-accounts">
                 {connections.map((c) => (
                   <ConnectionCard
@@ -327,7 +330,13 @@ export function CalendarsPanel({
 }
 
 /** "Connected accounts 2" with the conflict summary: 3 of 5 checked, 1 not syncing. */
-function AccountsHead({ connections }: { connections: CalendarConnection[] }) {
+function AccountsHead({
+  connections,
+  review,
+}: {
+  connections: CalendarConnection[];
+  review: boolean;
+}) {
   const t = useT();
   const cells = connections.flatMap((c) =>
     c.calendars.map((cal) =>
@@ -373,6 +382,11 @@ function AccountsHead({ connections }: { connections: CalendarConnection[] }) {
           </span>
         </p>
       )}
+      {review && (
+        <Link className={buttonClass({ size: "sm" })} to="/app/calendars/review">
+          {t("review.open")}
+        </Link>
+      )}
     </div>
   );
 }
@@ -392,6 +406,9 @@ function DestinationCard({
 }) {
   const t = useT();
   const writable = overview.connections.filter((c) => c.calendars.some((cal) => !cal.readOnly));
+  const gone = overview.connections
+    .flatMap((c) => c.calendars)
+    .find((cal) => cal.missing && cal.id === overview.destinationCalendarId);
   const many = writable.length > 1;
   return (
     <section className="card cal-rail-card" aria-labelledby="cal-dest-title">
@@ -402,6 +419,11 @@ function DestinationCard({
           {writable.length === 0
             ? t("calendars.destination.missingNoWritable")
             : t("calendars.destination.missing")}
+        </Alert>
+      )}
+      {gone && (
+        <Alert tone="warning" title={t("calendars.destination.goneTitle")}>
+          {t("calendars.destination.gone", { calendar: gone.name })}
         </Alert>
       )}
       <select
@@ -455,6 +477,7 @@ function ProviderTile({
   onCaldav: () => void;
 }) {
   const t = useT();
+  const unavailable = useUnavailable();
   const label = t(connected ? "calendars.connect.addFor" : "calendars.connect.buttonFor", {
     provider: providerName(provider),
   });
@@ -491,7 +514,7 @@ function ProviderTile({
           {action}
         </a>
       ) : (
-        <Button size="sm" disabled aria-label={label} title={t("calendars.connect.notConfigured")}>
+        <Button size="sm" disabled aria-label={label} title={unavailable(providerName(provider))}>
           {action}
         </Button>
       )}
@@ -512,6 +535,7 @@ function ProviderButton({
   onCaldav: () => void;
 }) {
   const t = useT();
+  const unavailable = useUnavailable();
   const label = t("calendars.connect.oauthButton", { provider: providerName(provider) });
   const variant = primary ? "primary" : "secondary";
   if (provider === "caldav")
@@ -523,7 +547,7 @@ function ProviderButton({
     );
   if (!available)
     return (
-      <Button disabled title={t("calendars.connect.notConfigured")}>
+      <Button disabled title={unavailable(providerName(provider))}>
         <ProviderMark provider={provider} size="xs" />
         {label}
       </Button>
@@ -538,15 +562,23 @@ function ProviderButton({
 
 function NotConfiguredNote({ providers }: { providers: CalendarsOverview["providers"] }) {
   const t = useT();
+  const me = useMe();
+  const unavailable = useUnavailable();
   const missing = (["microsoft", "google"] as const).filter((p) => !providers[p]);
   if (missing.length === 0) return null;
   return (
     <p className="cal-note cal-not-configured">
       <Icon name="info" size={14} />
       <span>
-        {t("calendars.connect.notConfiguredList", {
-          providers: missing.map(providerName).join(", "),
-        })}
+        {unavailable(missing.map(providerName).join(", "))}
+        {me.isAdmin && me.deployment !== "cloud" && (
+          <>
+            {" "}
+            <a href={SETUP_GUIDE} target="_blank" rel="noreferrer">
+              {t("calendars.unavailable.guide")}
+            </a>
+          </>
+        )}
       </span>
     </p>
   );

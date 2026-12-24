@@ -34,6 +34,7 @@ const SECURITY_PATH = "/app/security";
 const SETTINGS_PATHS = [
   "/app/settings",
   SECURITY_PATH,
+  "/app/connected-apps",
   "/app/embed",
   "/app/webhooks",
   "/app/api-keys",
@@ -439,6 +440,11 @@ export function Shell() {
             },
           ]
         : []),
+      {
+        label: `${t("nav.settings")} · ${t("nav.connectedApps")}`,
+        to: "/app/connected-apps",
+        icon: "zap",
+      },
       { label: `${t("nav.settings")} · ${t("nav.embed")}`, to: "/app/embed", icon: "code" },
       {
         label: `${t("nav.settings")} · ${t("nav.webhooks")}`,
@@ -464,6 +470,7 @@ export function Shell() {
     const settingsTab: Record<string, string> = {
       "/app/settings": t("nav.profile"),
       [SECURITY_PATH]: t("nav.security"),
+      "/app/connected-apps": t("nav.connectedApps"),
       "/app/embed": t("nav.embed"),
       "/app/webhooks": t("nav.webhooks"),
       "/app/api-keys": t("nav.apiKeys"),

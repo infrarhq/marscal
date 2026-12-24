@@ -11,6 +11,7 @@ import { checkDeployment, installShared } from "./db/shared.js";
 import { enqueue, RetryLater } from "./jobs/queue.js";
 import { EMPTY_COMPANY } from "./modules/company.js";
 import { MemoryMailer } from "./notifications/mailer.js";
+import { APPS, appClientFetch, callTool, connect, form, rpc } from "./test/connected-app.js";
 import { adminUrl, client, databaseAvailable, upcomingMonday } from "./test/harness.js";
 
 describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => {
@@ -42,7 +43,14 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     await admin.query(`CREATE ROLE ${name} LOGIN PASSWORD '${password}'`);
     await installShared(owner, name);
     await checkDeployment(runtime, true);
-    app = await buildApp({ db: runtime, config, mailer, logger: false, rateLimit: false });
+    app = await buildApp({
+      db: runtime,
+      config,
+      mailer,
+      logger: false,
+      rateLimit: false,
+      appClientFetch,
+    });
     await app.ready();
   });
   afterAll(async () => {
@@ -247,6 +255,66 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     config.waitlistOnly = false;
   });
 
+  it("connects apps on Personal, each to the workspace of its own person", async () => {
+    const people = await Promise.all([signIn("app@one.test"), signIn("app@two.test")]);
+    const connected = await Promise.all(
+      people.map(async ({ request, me, cookie }) => {
+        const event = await request("POST", "/api/event-types", {
+          slug: "intro",
+          title: `With ${me.email}`,
+          durationMinutes: 30,
+          minimumNoticeMinutes: 0,
+        });
+        expect(event.status, JSON.stringify(event.body)).toBe(201);
+        const { token } = await connect(app, config.publicUrl, cookie);
+        const res = await token();
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        return { me, eventTypeId: event.body.id as string, tokens: res.body };
+      }),
+    );
+    const [a, b] = connected;
+    assert(a && b);
+    await Promise.all(
+      Array.from({ length: 12 }, async (_, i) => {
+        const own = i % 2 ? a : b;
+        const { data } = await callTool(app, own.tokens.access_token, "list_event_types");
+        expect(data.eventTypes.map((e: { title: string }) => e.title)).toEqual([
+          `With ${own.me.email}`,
+        ]);
+      }),
+    );
+    const book = (eventTypeId: string) =>
+      callTool(app, a.tokens.access_token, "create_booking", {
+        eventTypeId,
+        start: `${upcomingMonday()}T10:00:00Z`,
+        guest: { name: "Guest", email: "guest@example.test" },
+      });
+    expect((await book(b.eventTypeId)).text).toContain("not_found");
+    expect((await book(a.eventTypeId)).data).toMatchObject({ status: "accepted" });
+
+    const refreshed = await form(app, "/oauth/token", {
+      grant_type: "refresh_token",
+      client_id: APPS.claude.client_id,
+      refresh_token: a.tokens.refresh_token,
+    });
+    expect(refreshed.status, JSON.stringify(refreshed.body)).toBe(200);
+    for (const token of [undefined, "mcat_unknown", a.tokens.refresh_token])
+      expect((await rpc(app, token, "tools/list")).status).toBe(401);
+    const unknown = { grant_type: "refresh_token", client_id: "x", refresh_token: "mcrt_unknown" };
+    expect((await form(app, "/oauth/token", unknown)).body.error).toBe("invalid_grant");
+    expect((await form(app, "/oauth/revoke", { token: refreshed.body.access_token })).status).toBe(
+      200,
+    );
+    expect((await rpc(app, a.tokens.access_token, "tools/list")).status).toBe(401);
+    expect((await rpc(app, b.tokens.access_token, "tools/list")).status).toBe(200);
+
+    await owner.query("UPDATE oauth_tokens SET expires_at = now()");
+    await app.marscal.shared?.prune();
+    expect((await owner.query("SELECT 1 FROM oauth_grants")).rowCount).toBe(0);
+    // The emails of this booking are not for the next test to count.
+    await app.marscal.worker.drain();
+  });
+
   it("consumes a verified code once, closes registration without removing users and revokes sessions", async () => {
     const email = "single-use@example.test";
     const code = await codeFor(email);
@@ -280,6 +348,41 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     } finally {
       config.waitlistOnly = false;
     }
+  });
+
+  it("checks the accounts of every workspace and writes to their owners only", async () => {
+    const shared = app.marscal.shared;
+    assert(shared);
+    const [a, b] = [await signIn("cal-a@example.test"), await signIn("cal-b@example.test")];
+    // Credentials nobody can open: each check fails.
+    await owner.query(
+      `WITH added AS (
+         INSERT INTO calendar_connections (user_id, workspace_id, provider, account, credentials, failing_since)
+         SELECT id, workspace_id, 'caldav', email, 'x', now() - interval '2 days' FROM users WHERE id = ANY($1)
+         RETURNING id, workspace_id)
+       INSERT INTO calendars (connection_id, workspace_id, external_id, name)
+       SELECT id, workspace_id, 'work', 'Work' FROM added`,
+      [[a.me.id, b.me.id]],
+    );
+    mailer.sent.length = 0;
+    const checked: number[] = [];
+    const check = () =>
+      shared.each("calendar_checks", async () => {
+        const n = await app.marscal.calendars.checkConnections();
+        checked.push(n);
+        return n;
+      });
+    await check();
+    await check();
+    expect(checked).toEqual([1, 1]);
+    await app.marscal.worker.drain();
+    expect(mailer.sent.map((m) => [m.to, m.subject.includes(m.to)]).sort()).toEqual([
+      ["cal-a@example.test", true],
+      ["cal-b@example.test", true],
+    ]);
+    expect((await a.request("GET", "/api/calendars")).body.connections).toMatchObject([
+      { account: "cal-a@example.test", status: "error" },
+    ]);
   });
 
   it("routes guest requests and workers by the resource even when the visitor owns a different workspace", async () => {
@@ -337,6 +440,8 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
       "beta@example.test",
     );
     await app.marscal.shared?.prune();
-    await app.marscal.shared?.reconcile(() => app.marscal.calendars.reconcileDestinations());
+    await app.marscal.shared?.each("destinations", () =>
+      app.marscal.calendars.reconcileDestinations(),
+    );
   });
 });

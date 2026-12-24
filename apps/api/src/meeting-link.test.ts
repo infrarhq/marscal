@@ -23,6 +23,7 @@ describe.skipIf(!(await databaseAvailable()))("change a confirmed meeting link",
   const provider: CalendarClient = {
     listCalendars: async () => [{ externalId: "work", name: "Work", color: null, readOnly: false }],
     busy: async () => [],
+    events: async () => [],
     createEvent: async (_calendar, e) => {
       events.set(e.icalUid, e.location);
       return e.icalUid;

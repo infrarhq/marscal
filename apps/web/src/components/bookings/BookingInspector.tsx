@@ -137,8 +137,11 @@ export function BookingInspector({
   const names = people.map((a) => a.name);
   const canEditPeople = open && upcoming;
   const [editingLink, setEditingLink] = useState(false);
+  // A room that Google or Microsoft has not created yet can be replaced with another link.
+  const linkMissing =
+    ["google_meet", "microsoft_teams"].includes(b.location.kind) && !b.location.value;
   const canEditLink =
-    join &&
+    (join || linkMissing) &&
     b.status === "accepted" &&
     Date.parse(b.startAt) > now &&
     b.hosts.some((host) => host.isOrganizer && host.user.id === me.id);

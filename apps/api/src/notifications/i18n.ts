@@ -32,9 +32,12 @@ export const MESSAGES = {
   seat_cancelled_heading: "{attendee} cancelled their place",
   seat_cancelled_body: "The meeting goes ahead for everyone else.",
   link_subject: "New meeting link for {title}",
-  link_heading: "Your meeting link has changed",
+  link_heading: "Your new meeting link",
   link_body:
     "The date and time are the same. Use the new link below. The updated calendar invite is attached.",
+  link_late_guest: "The meeting link follows in another email.",
+  link_late_host:
+    "{provider} has not created the meeting link yet. Marscal keeps trying and sends it to everyone. You can also add a link yourself in Bookings.",
   rescheduled_subject: "Rescheduled: {title}",
   rescheduled_heading: "The meeting has a new time",
   rescheduled_body: "The updated invite is attached, so your calendar moves the meeting for you.",
@@ -115,6 +118,13 @@ export const MESSAGES = {
   recovery_note_title: "Did not ask for this change?",
   recovery_note_body:
     "You can ignore this email. Never share the code, not even with your administrator.",
+  calendar_failing_subject: "Reconnect {account}: your calendar is not being checked",
+  calendar_failing_heading: "Reconnect your calendar",
+  calendar_failing_body:
+    "{instance} can no longer read the calendars of {account}. Until you reconnect it, guests can book times when you are busy there.",
+  calendar_failing_action: "Open your calendars",
+  why_calendar:
+    "You received this email because {account} is connected to your {instance} account.",
   footer: "Sent by {instance} through Marscal",
   footer_marscal: "Sent by Marscal",
   why_attendee: "You received this email about your booking for {title} at {page}.",

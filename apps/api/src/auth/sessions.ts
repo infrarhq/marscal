@@ -14,6 +14,8 @@ export interface SessionUser {
   enrollmentRequired: boolean;
   /** Set when the request authenticated with an API key instead of a session. */
   viaApiKey?: boolean;
+  /** Set when a connected app made the request with the token this person allowed it. */
+  app?: { grantId: string; clientId: string; name: string; scopes: string[] };
 }
 
 /** True when the email account has a confirmed authenticator app or a passkey. */
@@ -92,4 +94,22 @@ export async function findApiKeyUser(db: Queryable, key: string): Promise<Sessio
   );
   const { key_id: _, ...user } = row;
   return { ...user, viaApiKey: true };
+}
+
+/** Resolves the access token of a connected app to the person who allowed it. */
+export async function findAppUser(db: Queryable, token: string): Promise<SessionUser | undefined> {
+  const { rows } = await db.query<SessionUser>(
+    `SELECT ${USER_COLUMNS}, json_build_object('grantId', g.id, 'clientId', g.client_id,
+              'name', g.client_name, 'scopes', g.scopes) AS app
+       FROM oauth_tokens o JOIN oauth_grants g ON g.id = o.grant_id JOIN users u ON u.id = g.user_id
+      WHERE o.token_hash = $1 AND o.kind = 'access' AND o.expires_at > now() AND u.disabled_at IS NULL`,
+    [sha256(token)],
+  );
+  const user = rows[0];
+  if (user?.app)
+    await db.query(
+      "UPDATE oauth_grants SET last_used_at = now() WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')",
+      [user.app.grantId],
+    );
+  return user;
 }

@@ -51,8 +51,8 @@ const URL_USERINFO = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi;
 const AUTH_SCHEME = /\b(bearer|basic|token)(\s+)[A-Za-z0-9._~+/=-]{8,}/gi;
 const JWT = /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g;
 const KEY_SHAPED = /\b(?:sk|pk|rk)_[A-Za-z0-9_-]{16,}/g;
-// Marscal's own secrets: personal API keys (`mcal_...`).
-const MARSCAL_API_KEY = /\bmcal_[A-Za-z0-9_-]{8,}/g;
+// Marscal's own secrets: personal API keys (`mcal_...`) and the tokens of connected apps.
+const MARSCAL_API_KEY = /\bmc(?:al|code|at|rt)_[A-Za-z0-9_-]{8,}/g;
 const CREDENTIAL_PAIR =
   /\b([A-Za-z0-9_.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|session[_-]?id|sessionid|credentials?|cookie))(["']?\s*[:=]\s*["']?)[^\s"'&,;}]+/gi;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;

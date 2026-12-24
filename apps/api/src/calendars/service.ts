@@ -1,5 +1,5 @@
-import { meetingLinkUrl } from "@marscal/contracts";
-import type { Interval } from "@marscal/core";
+import { type CalendarReading, type CalendarUse, meetingLinkUrl } from "@marscal/contracts";
+import { DAY, type Interval } from "@marscal/core";
 import type { FastifyBaseLogger } from "fastify";
 import type { Config } from "../config.js";
 import { type Db, type Queryable, withTx } from "../db/pool.js";
@@ -7,6 +7,7 @@ import { enqueue } from "../jobs/queue.js";
 import { badRequest } from "../lib/errors.js";
 import type { SecretBox } from "../lib/secretbox.js";
 import type { MeetingLinkJob } from "../modules/bookings/service.js";
+import { calendarFailingEmail } from "../notifications/account-emails.js";
 import { type BookingDetails, loadBookingDetails } from "../notifications/booking-details.js";
 import { formatWhen } from "../notifications/booking-emails.js";
 import { calendarObjectIcs } from "../notifications/ics.js";
@@ -28,9 +29,17 @@ interface ConnectionRow {
   provider: Provider;
   credentials: Buffer;
 }
+const CONNECTION = "cc.id, cc.user_id, cc.provider, cc.credentials";
 
 /** Calls slower than this are treated as failures so booking pages stay fast. */
 const PROVIDER_TIMEOUT_MS = 8000;
+const LIST_TIMEOUT_MS = 15_000;
+const READ_TIMEOUT_MS = 20_000;
+/** What the review looks at: the next three months, or the past year of a quiet calendar. */
+const REVIEW_AHEAD = 90 * DAY;
+const REVIEW_BACK = 365 * DAY;
+/** Accounts one replica checks in one go; the others wait for the next. */
+const CHECKS = 100;
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -56,7 +65,12 @@ export class CalendarService {
     private readonly box: SecretBox,
     private readonly config: Pick<
       Config,
-      "google" | "microsoft" | "instanceName" | "publicUrl" | "allowPrivateCalendars"
+      | "google"
+      | "microsoft"
+      | "instanceName"
+      | "publicUrl"
+      | "encryptionKey"
+      | "allowPrivateCalendars"
     >,
     private readonly log: FastifyBaseLogger,
     factory?: ClientFactory,
@@ -87,21 +101,26 @@ export class CalendarService {
   private async markError(connectionId: string, err: unknown): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     await this.db.query(
-      "UPDATE calendar_connections SET status = 'error', last_error = $2 WHERE id = $1",
+      "UPDATE calendar_connections SET status = 'error', last_error = $2, failing_since = COALESCE(failing_since, now()) WHERE id = $1",
       [connectionId, message.slice(0, 500)],
     );
   }
 
   private async markOk(connectionId: string): Promise<void> {
     await this.db.query(
-      "UPDATE calendar_connections SET status = 'ok', last_error = NULL, last_synced_at = now() WHERE id = $1 AND (status <> 'ok' OR last_synced_at IS NULL OR last_synced_at < now() - interval '1 minute')",
+      `UPDATE calendar_connections
+          SET status = 'ok', last_error = NULL, last_synced_at = now(), failing_since = NULL, alerted_at = NULL
+        WHERE id = $1 AND (status <> 'ok' OR last_synced_at IS NULL OR last_synced_at < now() - interval '1 minute')`,
       [connectionId],
     );
   }
 
   // ── Connecting accounts ─────────────────────────────────────────────────
 
-  /** Stores a connection after proving the credentials work, and imports its calendars. */
+  /**
+   * Stores a connection after proving the credentials work, and imports its calendars. An
+   * account that is already connected takes the new credentials and keeps its settings.
+   */
   async addConnection(
     userId: string,
     provider: Provider,
@@ -112,7 +131,7 @@ export class CalendarService {
     try {
       calendars = await withTimeout(
         this.factory(provider, creds, async () => {}).listCalendars(),
-        15000,
+        LIST_TIMEOUT_MS,
       );
     } catch (err) {
       throw badRequest(
@@ -122,12 +141,24 @@ export class CalendarService {
     }
     if (calendars.length === 0)
       throw badRequest("no_calendars", "No calendars were found for this account");
-    const { rows } = await this.db.query<{ id: string }>(
-      "INSERT INTO calendar_connections (user_id, provider, account, credentials, last_synced_at) VALUES ($1, $2, $3, $4, now()) RETURNING id",
-      [userId, provider, account, this.box.sealJson(creds)],
+    // The name alone is not proof: two servers on one host can have the same username.
+    const known = await this.db.query<{ id: string }>(
+      `UPDATE calendar_connections SET credentials = $5, status = 'ok', last_error = NULL,
+              last_synced_at = now(), failing_since = NULL, alerted_at = NULL
+        WHERE id = (SELECT cc.id FROM calendar_connections cc JOIN calendars c ON c.connection_id = cc.id
+                     WHERE cc.user_id = $1 AND cc.provider = $2 AND cc.account = $3 AND c.external_id = ANY($4)
+                     ORDER BY cc.status = 'error' DESC, cc.created_at LIMIT 1)
+        RETURNING id`,
+      [userId, provider, account, calendars.map((c) => c.externalId), this.box.sealJson(creds)],
     );
-    const connectionId = rows[0]?.id as string;
-    await this.upsertCalendars(connectionId, calendars);
+    const connectionId = (known.rows[0]?.id ??
+      (
+        await this.db.query<{ id: string }>(
+          "INSERT INTO calendar_connections (user_id, provider, account, credentials, last_synced_at) VALUES ($1, $2, $3, $4, now()) RETURNING id",
+          [userId, provider, account, this.box.sealJson(creds)],
+        )
+      ).rows[0]?.id) as string;
+    await this.upsertCalendars(connectionId, calendars, !known.rowCount);
     // First writable calendar becomes the destination when the user has none.
     await this.db.query(
       `UPDATE users SET destination_calendar_id = (
@@ -175,29 +206,59 @@ export class CalendarService {
     return removed;
   }
 
-  private async upsertCalendars(connectionId: string, calendars: RemoteCalendar[]): Promise<void> {
-    for (const c of calendars) {
-      await this.db.query(
-        `INSERT INTO calendars (connection_id, external_id, name, color, read_only, check_conflicts)
-         VALUES ($1, $2, $3, $4, $5, true)
-         ON CONFLICT (connection_id, external_id) DO UPDATE SET name = EXCLUDED.name, color = EXCLUDED.color, read_only = EXCLUDED.read_only`,
-        [connectionId, c.externalId, c.name, c.color, c.readOnly],
-      );
-    }
+  /**
+   * Every calendar of an account being connected blocks bookings. One that appears later
+   * blocks them only when it is the person's own: a calendar somebody shares with them must
+   * not close their booking page without a word.
+   */
+  private async upsertCalendars(
+    connectionId: string,
+    calendars: RemoteCalendar[],
+    connecting = false,
+  ): Promise<void> {
+    // An empty answer says nothing about the calendars that are known.
+    if (!calendars.length) return;
+    const listed = [...new Map(calendars.map((c) => [c.externalId, c])).values()];
+    await this.db.query(
+      `INSERT INTO calendars (connection_id, external_id, name, color, read_only, kind, check_conflicts, found_at)
+       SELECT $1, r."externalId", r.name, r.color, r."readOnly", COALESCE(r.kind, 'own'),
+              $3 OR COALESCE(r.kind, 'own') = 'own', CASE WHEN $3 THEN NULL ELSE now() END
+         FROM jsonb_to_recordset($2::jsonb)
+              AS r("externalId" text, name text, color text, "readOnly" boolean, kind text, hidden boolean)
+        WHERE r.hidden IS NOT TRUE
+           OR EXISTS (SELECT 1 FROM calendars WHERE connection_id = $1 AND external_id = r."externalId")
+       ON CONFLICT (connection_id, external_id) DO UPDATE
+         SET name = EXCLUDED.name, color = EXCLUDED.color, read_only = EXCLUDED.read_only,
+             kind = EXCLUDED.kind, missing_since = NULL`,
+      [connectionId, JSON.stringify(listed), connecting],
+    );
+    await this.db.query(
+      `UPDATE calendars SET missing_since = now()
+        WHERE connection_id = $1 AND missing_since IS NULL AND NOT external_id = ANY($2)`,
+      [connectionId, listed.map((c) => c.externalId)],
+    );
+    // A month is enough for one that comes back. The destination waits for the person's choice.
+    await this.db.query(
+      `DELETE FROM calendars c WHERE c.connection_id = $1 AND c.missing_since < now() - interval '30 days'
+          AND NOT EXISTS (SELECT 1 FROM users WHERE destination_calendar_id = c.id)`,
+      [connectionId],
+    );
   }
 
-  /** Re-reads the calendar list of a connection (renamed or new calendars). */
+  /** Reads the calendar list again: renamed, new and removed calendars. */
+  private async readCalendars(row: ConnectionRow): Promise<void> {
+    await this.upsertCalendars(
+      row.id,
+      await withTimeout(this.clientFor(row).listCalendars(), LIST_TIMEOUT_MS),
+    );
+    await this.markOk(row.id);
+  }
+
+  /** The person asked: a failure is their answer. */
   async refreshConnection(connectionId: string): Promise<void> {
     const row = await this.connection(connectionId);
     try {
-      await this.upsertCalendars(
-        connectionId,
-        await withTimeout(this.clientFor(row).listCalendars(), 15000),
-      );
-      await this.db.query(
-        "UPDATE calendar_connections SET status = 'ok', last_error = NULL, last_synced_at = now() WHERE id = $1",
-        [connectionId],
-      );
+      await this.readCalendars(row);
     } catch (err) {
       await this.markError(connectionId, err);
       throw badRequest(
@@ -208,9 +269,62 @@ export class CalendarService {
     await this.reconcileDestinations(row.user_id);
   }
 
+  /**
+   * Checks the accounts nobody looked at for an hour, so a broken one is noticed before a
+   * guest books over it. Runs periodically from main.ts, on any number of replicas: an account
+   * is taken by one of them. Returns how many it checked.
+   */
+  async checkConnections(): Promise<number> {
+    const { rows } = await this.db.query<ConnectionRow>(
+      `UPDATE calendar_connections cc SET checked_at = now()
+        WHERE cc.id IN (
+          SELECT d.id FROM calendar_connections d JOIN users u ON u.id = d.user_id
+           WHERE u.disabled_at IS NULL AND u.removed_at IS NULL
+             AND (d.checked_at IS NULL OR d.checked_at < now() - interval '1 hour')
+           ORDER BY d.checked_at NULLS FIRST LIMIT ${CHECKS} FOR UPDATE OF d SKIP LOCKED)
+        RETURNING ${CONNECTION}`,
+    );
+    for (const row of rows) {
+      try {
+        await this.readCalendars(row);
+      } catch (err) {
+        this.log.warn({ err, connectionId: row.id }, "calendar check failed");
+        await this.markError(row.id, err);
+        await this.alertOwner(row.id, err instanceof CalendarAuthError);
+      }
+    }
+    return rows.length;
+  }
+
+  /**
+   * One email for each failure of an account in use. A refused sign in stays refused, so the
+   * second check in a row is enough; anything else may be the provider's bad day.
+   */
+  private async alertOwner(connectionId: string, refused: boolean): Promise<void> {
+    await withTx(this.db, async (tx) => {
+      const { rows } = await tx.query<{ email: string; account: string }>(
+        `UPDATE calendar_connections cc SET alerted_at = now() FROM users u
+          WHERE cc.id = $1 AND u.id = cc.user_id AND cc.status = 'error' AND cc.alerted_at IS NULL
+            AND cc.failing_since < now() - $2::interval
+            AND EXISTS (SELECT 1 FROM calendars c WHERE c.connection_id = cc.id
+                         AND (c.check_conflicts OR c.id = u.destination_calendar_id))
+          RETURNING u.email, cc.account`,
+        [connectionId, refused ? "50 minutes" : "1 day"],
+      );
+      if (!rows[0]) return;
+      const { instanceName, publicUrl, encryptionKey: secret } = this.config;
+      await enqueue(
+        tx,
+        "email.send",
+        calendarFailingEmail({ instanceName, publicUrl, secret }, rows[0].email, rows[0].account),
+        { maxAttempts: 6 },
+      );
+    });
+  }
+
   private async connection(id: string): Promise<ConnectionRow> {
     const { rows } = await this.db.query<ConnectionRow>(
-      "SELECT id, user_id, provider, credentials FROM calendar_connections WHERE id = $1",
+      `SELECT ${CONNECTION} FROM calendar_connections cc WHERE cc.id = $1`,
       [id],
     );
     if (!rows[0]) throw new Error("calendar connection not found");
@@ -234,7 +348,7 @@ export class CalendarService {
               array_agg(c.external_id) AS calendar_ids
          FROM calendar_connections cc
          JOIN users u ON u.id = cc.user_id
-         JOIN calendars c ON c.connection_id = cc.id AND c.check_conflicts
+         JOIN calendars c ON c.connection_id = cc.id AND c.check_conflicts AND c.missing_since IS NULL
         WHERE cc.user_id = ANY($1::uuid[])
         GROUP BY cc.id, u.timezone`,
       [userIds],
@@ -255,6 +369,65 @@ export class CalendarService {
       }),
     );
     return out;
+  }
+
+  // ── Reviewing calendars ─────────────────────────────────────────────────
+
+  /**
+   * Reads what the person's own calendars hold, for the review they asked for. Nothing is
+   * stored or logged. A calendar that cannot be read says so and does not stop the others.
+   */
+  async readCalendarsOf(userId: string, calendarIds: string[]): Promise<CalendarReading[]> {
+    const { rows } = await this.db.query<
+      ConnectionRow & { calendar_id: string; external_id: string; timezone: string }
+    >(
+      `SELECT ${CONNECTION}, c.id AS calendar_id, c.external_id, u.timezone
+         FROM calendars c JOIN calendar_connections cc ON cc.id = c.connection_id
+         JOIN users u ON u.id = cc.user_id
+        WHERE cc.user_id = $1 AND c.id = ANY($2) AND c.missing_since IS NULL`,
+      [userId, calendarIds],
+    );
+    // One client for each account: its calendars share a renewed token.
+    const clients = new Map<string, CalendarClient>();
+    const now = Date.now();
+    return Promise.all(
+      rows.map(async (row) => {
+        const reading = { id: row.calendar_id, externalId: row.external_id };
+        try {
+          const client = clients.get(row.id) ?? this.clientFor(row);
+          clients.set(row.id, client);
+          const read = (range: Interval) =>
+            withTimeout(client.events(row.external_id, range, row.timezone), READ_TIMEOUT_MS);
+          const events = await read({ start: now, end: now + REVIEW_AHEAD });
+          const past = events.length ? [] : await read({ start: now - REVIEW_BACK, end: now });
+          const last = past.reduce((latest, e) => Math.max(latest, e.start), 0);
+          return {
+            ...reading,
+            readable: true,
+            lastEventAt: last ? new Date(last).toISOString() : null,
+            events: events.map((e) => ({
+              ...e,
+              start: new Date(e.start).toISOString(),
+              end: new Date(e.end).toISOString(),
+            })),
+          };
+        } catch (err) {
+          this.log.warn({ err, connectionId: row.id }, "calendar could not be read for review");
+          return { ...reading, readable: false, lastEventAt: null, events: [] };
+        }
+      }),
+    );
+  }
+
+  /** Returns how many of these calendars are the person's; the others stay as they are. */
+  async useCalendars(userId: string, calendarIds: string[], use: CalendarUse): Promise<number> {
+    const { rowCount } = await this.db.query(
+      `UPDATE calendars c SET check_conflicts = $3 = 'block', ignored = $3 = 'ignore'
+         FROM calendar_connections cc
+        WHERE cc.id = c.connection_id AND cc.user_id = $1 AND c.id = ANY($2)`,
+      [userId, calendarIds, use],
+    );
+    return rowCount ?? 0;
   }
 
   // ── Writing bookings into calendars ─────────────────────────────────────

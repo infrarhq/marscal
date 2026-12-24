@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import type { Interval } from "@marscal/core";
 import type { IcalWork } from "./ical-worker.js";
+import type { RemoteEvent } from "./types.js";
 
 /** An ordinary event takes well under a millisecond. */
 const DOCUMENT_MS = 1000;
@@ -24,14 +25,14 @@ let running = 0;
 const waiting: (() => void)[] = [];
 
 /** Reads documents in order until one of them takes too long; `failed` is its position. */
-function read(documents: string[], range: Interval, zone: string) {
-  return new Promise<{ busy: Interval[]; failed: number | undefined }>((resolve, reject) => {
-    const workerData: IcalWork = { marscalIcal: true, documents, range, zone };
+function read<T>(documents: string[], range: Interval, zone: string, details: boolean) {
+  return new Promise<{ found: T[]; failed: number | undefined }>((resolve, reject) => {
+    const workerData: IcalWork = { marscalIcal: true, documents, range, zone, details };
     const worker = new Worker(workerFile, {
       workerData,
       resourceLimits: { maxOldGenerationSizeMb: 128 },
     });
-    const busy: Interval[] = [];
+    const found: T[] = [];
     let ready = false;
     let done = 0;
     const settle = (act: () => void) => {
@@ -44,18 +45,18 @@ function read(documents: string[], range: Interval, zone: string) {
     const stuck = () =>
       settle(() =>
         ready
-          ? resolve({ busy, failed: done })
+          ? resolve({ found, failed: done })
           : reject(new Error("The calendar reader did not start")),
       );
     let timer = setTimeout(stuck, START_MS);
-    worker.on("message", (message: "ready" | Interval[]) => {
+    worker.on("message", (message: "ready" | T[]) => {
       clearTimeout(timer);
       if (message === "ready") ready = true;
       else {
-        for (const interval of message) busy.push(interval);
+        for (const item of message) found.push(item);
         done++;
       }
-      if (done === documents.length) settle(() => resolve({ busy, failed: undefined }));
+      if (done === documents.length) settle(() => resolve({ found, failed: undefined }));
       else timer = setTimeout(stuck, DOCUMENT_MS);
     });
     // Out of memory, or a document the parser rejects with an exception.
@@ -63,25 +64,34 @@ function read(documents: string[], range: Interval, zone: string) {
   });
 }
 
+/** Busy intervals of iCalendar documents. */
+export const busyFromDocuments = (documents: string[], range: Interval, zone: string) =>
+  readAll<Interval>(documents, range, zone, false);
+
+/** Events of iCalendar documents, with their titles. */
+export const eventsFromDocuments = (documents: string[], range: Interval, zone: string) =>
+  readAll<RemoteEvent>(documents, range, zone, true);
+
 /**
- * Busy intervals of iCalendar documents, read outside the main thread. A document that takes
- * too long is skipped, as an unreadable one is; several of them fail the whole calendar.
+ * Reads iCalendar documents outside the main thread. A document that takes too long is
+ * skipped, as an unreadable one is; several of them fail the whole calendar.
  */
-export async function busyFromDocuments(
+async function readAll<T>(
   documents: string[],
   range: Interval,
   zone: string,
-): Promise<Interval[]> {
+  details: boolean,
+): Promise<T[]> {
   let left = documents.filter((d) => !unreadable.size || !unreadable.has(fingerprint(d)));
   if (!left.length) return [];
   if (running >= MAX_WORKERS) await new Promise<void>((resolve) => waiting.push(resolve));
   else running++;
   try {
-    const out: Interval[] = [];
+    const out: T[] = [];
     for (let skipped = 0; left.length; skipped++) {
       if (skipped > MAX_UNREADABLE) throw new Error("The calendar has events that cannot be read");
-      const { busy, failed } = await read(left, range, zone);
-      for (const interval of busy) out.push(interval);
+      const { found, failed } = await read<T>(left, range, zone, details);
+      for (const item of found) out.push(item);
       if (failed === undefined) break;
       if (unreadable.size >= REMEMBERED) unreadable.clear();
       unreadable.add(fingerprint(left[failed] as string));

@@ -20,7 +20,13 @@ const AdminPage = lazyNamed(() => import("./pages/app/Admin"), "AdminPage");
 const ApiKeysPage = lazyNamed(() => import("./pages/app/ApiKeys"), "ApiKeysPage");
 const AvailabilityPage = lazyNamed(() => import("./pages/app/Availability"), "AvailabilityPage");
 const BookingsPage = lazyNamed(() => import("./pages/app/Bookings"), "BookingsPage");
+const CalendarReviewPage = lazyNamed(
+  () => import("./pages/app/CalendarReview"),
+  "CalendarReviewPage",
+);
 const CalendarsPage = lazyNamed(() => import("./pages/app/Calendars"), "CalendarsPage");
+const ConnectedAppsPage = lazyNamed(() => import("./pages/app/ConnectedApps"), "ConnectedAppsPage");
+const ConnectPage = lazyNamed(() => import("./pages/Connect"), "ConnectPage");
 const CompanyPage = lazyNamed(() => import("./pages/app/Company"), "CompanyPage");
 const EmbedPage = lazyNamed(() => import("./pages/app/Embed"), "EmbedPage");
 const EventTypeEditor = lazyNamed(() => import("./pages/app/EventTypeEditor"), "EventTypeEditor");
@@ -73,6 +79,14 @@ createRoot(document.getElementById("root") as HTMLElement).render(
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route
+                  path="/oauth/authorize"
+                  element={
+                    <RequireAuth>
+                      <ConnectPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
                   path="/app"
                   element={
                     <RequireAuth>
@@ -97,10 +111,12 @@ createRoot(document.getElementById("root") as HTMLElement).render(
                     <Route path="settings" element={<SettingsPage />} />
                     <Route path="security" element={<SecurityPage />} />
                     <Route path="embed" element={<EmbedPage />} />
+                    <Route path="connected-apps" element={<ConnectedAppsPage />} />
                     <Route path="webhooks" element={<WebhooksPage />} />
                     <Route path="api-keys" element={<ApiKeysPage />} />
                   </Route>
                   <Route path="calendars" element={<CalendarsPage />} />
+                  <Route path="calendars/review" element={<CalendarReviewPage />} />
                   <Route element={<OrganisationLayout />}>
                     <Route path="company" element={<CompanyPage />} />
                     <Route path="members" element={<MembersPage />} />

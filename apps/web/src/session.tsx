@@ -31,7 +31,8 @@ function configScope(pathname: string, search: string): { organisation?: string;
     const organisation = new URLSearchParams(search).get("organisation") ?? undefined;
     return organisation ? { organisation } : {};
   }
-  if (pathname === "/" || pathname === "/app" || pathname.startsWith("/app/")) return {};
+  if (["/", "/app", "/oauth/authorize"].includes(pathname) || pathname.startsWith("/app/"))
+    return {};
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] === "embed") parts.shift();
   const root = parts.slice(0, parts[0] === "booking" ? 2 : 1);

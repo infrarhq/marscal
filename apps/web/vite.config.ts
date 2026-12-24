@@ -22,7 +22,11 @@ export default defineConfig({
     allowedHosts: process.env.MARSCAL_PREVIEW_HOST ? [process.env.MARSCAL_PREVIEW_HOST] : undefined,
     strictPort: true,
     proxy: {
-      "/api": { target: "http://127.0.0.1:3000", changeOrigin: false },
+      // `/oauth/authorize` is a page of the web app; the rest is for connected apps.
+      "^/(api|mcp|oauth/token|oauth/revoke|\\.well-known)(/|\\?|$)": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: false,
+      },
     },
   },
 });

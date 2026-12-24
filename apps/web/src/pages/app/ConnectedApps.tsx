@@ -1,0 +1,246 @@
+import type { ConnectedApp } from "@marscal/contracts";
+import { DateTime } from "luxon";
+import { type ReactNode, useState } from "react";
+import { api } from "../../api";
+import { Icon } from "../../components/icons";
+import "../../components/public/embed-admin.css";
+import "./connected-apps.css";
+import { apiErrorText, useRelative } from "../../components/teams/util";
+import {
+  Alert,
+  CopyButton,
+  Empty,
+  ErrorNote,
+  OverflowMenu,
+  PageChrome,
+  Segmented,
+  Skeleton,
+  useConfirm,
+  useLoad,
+  useToast,
+} from "../../components/ui";
+import { useDateTime, useT } from "../../i18n";
+import { useMe } from "../../session";
+
+const GUIDES = ["claude", "chatgpt", "claudeCode", "codex"] as const;
+type Guide = (typeof GUIDES)[number];
+
+function Command({ text }: { text: string }) {
+  const t = useT();
+  return (
+    <div className="ak-curl">
+      <pre className="code">{text}</pre>
+      <span className="ak-curl-copy">
+        <CopyButton text={text} iconOnly label={t("apps.copyCommand")} />
+      </span>
+    </div>
+  );
+}
+
+function ConnectGuide({ url }: { url: string }) {
+  const t = useT();
+  const [guide, setGuide] = useState<Guide>("claude");
+  const steps: Record<Guide, ReactNode[]> = {
+    claude: [t("apps.claude.1"), t("apps.claude.2"), t("apps.claude.3")],
+    chatgpt: [t("apps.chatgpt.1"), t("apps.chatgpt.2"), t("apps.chatgpt.3")],
+    claudeCode: [
+      <>
+        {t("apps.claudeCode.1")}
+        <Command text={`claude mcp add --transport http marscal ${url}`} />
+      </>,
+      t("apps.claudeCode.2"),
+    ],
+    codex: [
+      <>
+        {t("apps.codex.1")}
+        <Command text={`codex mcp add marscal --url ${url}`} />
+      </>,
+      <>
+        {t("apps.codex.2")}
+        <Command text="codex mcp login marscal" />
+      </>,
+    ],
+  };
+  const note =
+    guide === "claude"
+      ? t("apps.claude.note")
+      : guide === "chatgpt"
+        ? t("apps.chatgpt.note")
+        : undefined;
+  return (
+    <section className="ca-guide">
+      <div className="ca-address">
+        <span className="strong">{t("apps.address")}</span>
+        <div className="ca-url">
+          <code>{url}</code>
+          <CopyButton text={url} />
+        </div>
+      </div>
+      <Segmented
+        className="ca-tabs"
+        label={t("apps.guide")}
+        value={guide}
+        onChange={setGuide}
+        options={GUIDES.map((value) => ({ value, label: t(`apps.guide.${value}`) }))}
+      />
+      <ol className="ca-steps" key={guide}>
+        {steps[guide].map((step, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed steps in order
+          <li key={i}>{step}</li>
+        ))}
+      </ol>
+      {note && <p className="ak-foot">{note}</p>}
+    </section>
+  );
+}
+
+function AppRow({
+  app,
+  removing,
+  onRemove,
+}: {
+  app: ConnectedApp;
+  removing: boolean;
+  onRemove: () => void;
+}) {
+  const t = useT();
+  const me = useMe();
+  const dt = useDateTime();
+  const relative = useRelative();
+  const when = (iso: string) => (
+    <span title={dt(iso, me.timezone).toLocaleString(DateTime.DATETIME_MED)}>{relative(iso)}</span>
+  );
+  return (
+    <li className={`ak-row${removing ? " deleting" : ""}`}>
+      <div className="ak-name">
+        <span className="icon-tile" aria-hidden="true">
+          <Icon name="zap" size={16} />
+        </span>
+        <div className="ak-name-text">
+          <span className="ak-title" title={app.name}>
+            {app.name}
+          </span>
+          <code className="ak-prefix">{app.host}</code>
+        </div>
+      </div>
+      <div className="ak-cell">
+        <span className="ak-cell-label">{t("apps.col.access")}</span>
+        {t(app.scopes.includes("marscal:write") ? "apps.access.write" : "apps.access.read")}
+      </div>
+      <div className="ak-cell">
+        <span className="ak-cell-label">{t("apps.col.lastUsed")}</span>
+        {app.lastUsedAt ? (
+          when(app.lastUsedAt)
+        ) : (
+          <span className="muted">{t("apps.neverUsed")}</span>
+        )}
+      </div>
+      <div className="ak-cell">
+        <span className="ak-cell-label">{t("apps.col.connected")}</span>
+        {when(app.createdAt)}
+      </div>
+      <div className="ak-actions">
+        <OverflowMenu
+          label={t("apps.actionsFor", { name: app.name })}
+          items={[{ label: t("apps.disconnect"), icon: "trash", danger: true, onSelect: onRemove }]}
+        />
+      </div>
+    </li>
+  );
+}
+
+export function ConnectedAppsPage() {
+  const t = useT();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data, error, reload, setData } = useLoad(() => api.connectedApps());
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  const remove = async (app: ConnectedApp) => {
+    const ok = await confirm({
+      title: t("apps.disconnectTitle", { name: app.name }),
+      message: t("apps.disconnectBody"),
+      consequences: [
+        { icon: "zap", text: t("apps.disconnect.stops") },
+        { icon: "info", text: t("apps.disconnect.kept") },
+      ],
+      confirmLabel: t("apps.disconnect"),
+    });
+    if (!ok) return;
+    setRemoving(app.id);
+    try {
+      await api.disconnectApp(app.id);
+      setData((d) => d && { ...d, apps: d.apps.filter((x) => x.id !== app.id) });
+      toast(t("apps.disconnected"), "success");
+    } catch (err) {
+      toast(apiErrorText(t, err), "danger");
+    } finally {
+      setRemoving(null);
+    }
+  };
+
+  return (
+    <>
+      <PageChrome />
+      <div className="ak-page">
+        <div className="ak-section-head">
+          <div>
+            <h2>{t("nav.connectedApps")}</h2>
+            <p className="muted small">{t("apps.subtitle")}</p>
+          </div>
+        </div>
+        <ErrorNote error={error} onRetry={() => void reload()} title={t("apps.loadError")} />
+        {!data ? (
+          !error && (
+            <div className="ak-page" aria-busy="true">
+              <span className="sr-only" role="status">
+                {t("state.loading")}
+              </span>
+              <Skeleton height={220} radius={12} />
+              <Skeleton height={96} radius={12} />
+            </div>
+          )
+        ) : (
+          <>
+            {data.allowed ? (
+              <ConnectGuide url={data.serverUrl} />
+            ) : (
+              <Alert tone="warning" title={t("apps.off.title")}>
+                {t("apps.off.body")}
+              </Alert>
+            )}
+            {data.apps.length === 0 ? (
+              data.allowed && (
+                <div className="ak-empty">
+                  <Empty icon="zap" title={t("apps.empty.title")} compact>
+                    {t("apps.empty.body")}
+                  </Empty>
+                </div>
+              )
+            ) : (
+              <div className="ak-table ca-table">
+                <div className="ak-head" aria-hidden="true">
+                  <span>{t("apps.col.name")}</span>
+                  <span>{t("apps.col.access")}</span>
+                  <span>{t("apps.col.lastUsed")}</span>
+                  <span>{t("apps.col.connected")}</span>
+                  <span />
+                </div>
+                <ul className="ak-list" aria-label={t("apps.listLabel")}>
+                  {data.apps.map((app) => (
+                    <AppRow
+                      key={app.id}
+                      app={app}
+                      removing={removing === app.id}
+                      onRemove={() => void remove(app)}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

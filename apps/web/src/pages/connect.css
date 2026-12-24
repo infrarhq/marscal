@@ -1,0 +1,98 @@
+/* /oauth/authorize: one quiet card where a person allows an app. */
+.connect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-24);
+  min-height: 100dvh;
+  padding: var(--space-40) var(--space-16);
+  background: var(--bg);
+  color: var(--text);
+}
+/* On the edge of the card: centred, the mark lands between pixels and loses its last letter. */
+.connect-brand {
+  width: min(100%, 480px);
+}
+.connect-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  width: min(100%, 480px);
+  padding: var(--space-32);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.connect-card h1 {
+  margin: 0;
+  font: var(--type-display-m);
+  overflow-wrap: anywhere;
+}
+.connect-loading,
+.connect-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.connect-head p {
+  margin: 0;
+}
+/* The verified address: the name above is only what the app calls itself. */
+.connect-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  font: var(--type-mono);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.connect-host svg {
+  flex: none;
+  color: var(--icon);
+}
+.connect-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+.connect-account-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connect-scopes {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.connect-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-16);
+}
+.connect-scopes .toggle-row {
+  padding: var(--space-16);
+  border-top: 1px solid var(--border);
+}
+.connect-note {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--muted);
+}
+.connect-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}
+@media (max-width: 480px) {
+  .connect-card {
+    padding: var(--space-20);
+  }
+}

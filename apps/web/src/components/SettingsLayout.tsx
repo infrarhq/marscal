@@ -5,7 +5,7 @@ import { PageHead, RouteTabs } from "./ui";
 
 /**
  * Settings: personal setup first (Profile, Security), then the developer
- * integrations (Embed, Webhooks, API keys) after a divider. Breadcrumbs
+ * integrations (Connected apps, Embed, Webhooks, API keys) after a divider. Breadcrumbs
  * (Settings / <tab>) come from the Shell's defaults.
  */
 export function SettingsLayout() {
@@ -25,7 +25,8 @@ export function SettingsLayout() {
     : [
         { to: "/app/settings", label: t("nav.profile"), end: true },
         ...(emailAccount ? [security] : []),
-        { to: "/app/embed", label: t("nav.embed"), separatorBefore: true },
+        { to: "/app/connected-apps", label: t("nav.connectedApps"), separatorBefore: true },
+        { to: "/app/embed", label: t("nav.embed") },
         { to: "/app/webhooks", label: t("nav.webhooks") },
         { to: "/app/api-keys", label: t("nav.apiKeys") },
       ];

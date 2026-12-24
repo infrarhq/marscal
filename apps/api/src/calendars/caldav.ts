@@ -1,13 +1,14 @@
 import type { Interval } from "@marscal/core";
 import { type DAVCalendar, DAVClient } from "tsdav";
 import { FetchRefused, publicFetch } from "../lib/public-fetch.js";
-import { busyFromDocuments } from "./ical-busy.js";
+import { busyFromDocuments, eventsFromDocuments } from "./ical-busy.js";
 import {
   type CaldavCredentials,
   CalendarAuthError,
   type CalendarClient,
   type CalendarEvent,
   type RemoteCalendar,
+  type RemoteEvent,
 } from "./types.js";
 
 class CaldavError extends Error {}
@@ -83,21 +84,30 @@ export class CaldavClient implements CalendarClient {
     });
   }
 
+  private async documents(calendarIds: string[], range: Interval): Promise<string[]> {
+    const c = await this.connect();
+    const timeRange = {
+      start: new Date(range.start).toISOString(),
+      end: new Date(range.end).toISOString(),
+    };
+    const results = await Promise.all(
+      calendarIds.map((url) =>
+        c.fetchCalendarObjects({ calendar: { url } as DAVCalendar, timeRange }),
+      ),
+    );
+    return results.flat().flatMap((o) => (typeof o.data === "string" ? [o.data] : []));
+  }
+
   busy(calendarIds: string[], range: Interval, zone: string): Promise<Interval[]> {
-    return this.explain(async () => {
-      const c = await this.connect();
-      const timeRange = {
-        start: new Date(range.start).toISOString(),
-        end: new Date(range.end).toISOString(),
-      };
-      const results = await Promise.all(
-        calendarIds.map((url) =>
-          c.fetchCalendarObjects({ calendar: { url } as DAVCalendar, timeRange }),
-        ),
-      );
-      const documents = results.flat().flatMap((o) => (typeof o.data === "string" ? [o.data] : []));
-      return busyFromDocuments(documents, range, zone);
-    });
+    return this.explain(async () =>
+      busyFromDocuments(await this.documents(calendarIds, range), range, zone),
+    );
+  }
+
+  events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]> {
+    return this.explain(async () =>
+      eventsFromDocuments(await this.documents([calendarId], range), range, zone),
+    );
   }
 
   createEvent(calendarId: string, event: CalendarEvent): Promise<string> {

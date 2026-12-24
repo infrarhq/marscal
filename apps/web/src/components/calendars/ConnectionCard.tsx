@@ -1,7 +1,8 @@
-import type { CalendarConnection, CalendarProvider } from "@marscal/contracts";
+import type { CalendarConnection, CalendarProvider, ConnectedCalendar } from "@marscal/contracts";
 import { DateTime } from "luxon";
 import { api } from "../../api";
 import { useT } from "../../i18n";
+import { useMe } from "../../session";
 import { Icon } from "../icons";
 import {
   Alert,
@@ -44,6 +45,18 @@ export function useSyncedLabel(iso: string | null): string | null {
   return iso ? DateTime.fromISO(iso).toRelative() : null;
 }
 
+/** Found by Marscal in the last two weeks, after the account was connected. */
+export const isNew = (c: ConnectedCalendar) =>
+  !c.missing && !!c.foundAt && DateTime.fromISO(c.foundAt) > DateTime.now().minus({ weeks: 2 });
+
+/** Why a provider cannot be connected, for the person who reads it. */
+export function useUnavailable(): (providers: string) => string {
+  const t = useT();
+  const me = useMe();
+  const reader = me.deployment === "cloud" ? "cloud" : me.isAdmin ? "admin" : "member";
+  return (providers) => t(`calendars.unavailable.${reader}`, { providers });
+}
+
 export function ConnectionCard({
   connection: c,
   destinationId,
@@ -73,6 +86,7 @@ export function ConnectionCard({
   onReconnectCaldav: () => void;
 }) {
   const t = useT();
+  const unavailable = useUnavailable();
   const synced = useSyncedLabel(c.lastSyncedAt);
   const failing = c.status === "error";
   const name = providerName(c.provider);
@@ -85,19 +99,13 @@ export function ConnectionCard({
     ) : oauthAvailable ? (
       <a
         className={buttonClass({ variant: "primary", size: "sm" })}
-        href={api.oauthConnectUrl(c.provider)}
+        href={api.oauthConnectUrl(c.provider, c.id)}
       >
         <Icon name="refresh" size={14} />
         {t("calendars.reconnect")}
       </a>
     ) : (
-      <Button
-        size="sm"
-        variant="primary"
-        icon="refresh"
-        disabled
-        title={t("calendars.reconnectUnavailable", { provider: name })}
-      >
+      <Button size="sm" variant="primary" icon="refresh" disabled title={unavailable(name)}>
         {t("calendars.reconnect")}
       </Button>
     );
@@ -192,7 +200,7 @@ export function ConnectionCard({
             <span className="cal-attention-note">
               {c.provider === "caldav" || oauthAvailable
                 ? t("calendars.reconnectNote")
-                : t("calendars.reconnectUnavailable", { provider: name })}
+                : unavailable(name)}
             </span>
           </Alert>
         </div>
@@ -209,36 +217,41 @@ export function ConnectionCard({
             </div>
           )}
           <ul className="cal-rows">
-            {c.calendars.map((cal) => (
-              <li key={cal.id} className="cal-row">
-                <span
-                  className="cal-dot"
-                  style={cal.color ? { background: cal.color } : undefined}
-                  aria-hidden="true"
-                />
-                <span className="cal-row-name">
-                  <span className="truncate" title={cal.name}>
-                    {cal.name}
-                  </span>
-                  {cal.id === destinationId && <Badge>{t("calendars.destinationBadge")}</Badge>}
-                  {cal.readOnly && (
-                    <span className="cal-tag">
-                      <Icon name="lock" size={12} />
-                      {t("calendars.readOnly")}
+            {[...c.calendars]
+              .sort((a, b) => Number(a.ignored) - Number(b.ignored))
+              .map((cal) => (
+                <li key={cal.id} className="cal-row">
+                  <span
+                    className="cal-dot"
+                    style={cal.color ? { background: cal.color } : undefined}
+                    aria-hidden="true"
+                  />
+                  <span className="cal-row-name">
+                    <span className="truncate" title={cal.name}>
+                      {cal.name}
                     </span>
-                  )}
-                  {failing && cal.checkConflicts && (
-                    <span className="cal-tag">{t("calendars.paused")}</span>
-                  )}
-                </span>
-                <Switch
-                  checked={cal.checkConflicts}
-                  disabled={togglingId === cal.id}
-                  onChange={(v) => onToggle(cal.id, v)}
-                  label={t("calendars.checkConflictsFor", { name: cal.name })}
-                />
-              </li>
-            ))}
+                    {cal.id === destinationId && <Badge>{t("calendars.destinationBadge")}</Badge>}
+                    {cal.missing && <Badge tone="warning">{t("calendars.missing")}</Badge>}
+                    {cal.ignored && <span className="cal-tag">{t("review.use.ignore")}</span>}
+                    {isNew(cal) && <Badge>{t("calendars.new")}</Badge>}
+                    {cal.readOnly && (
+                      <span className="cal-tag">
+                        <Icon name="lock" size={12} />
+                        {t("calendars.readOnly")}
+                      </span>
+                    )}
+                    {failing && cal.checkConflicts && (
+                      <span className="cal-tag">{t("calendars.paused")}</span>
+                    )}
+                  </span>
+                  <Switch
+                    checked={cal.checkConflicts}
+                    disabled={togglingId === cal.id}
+                    onChange={(v) => onToggle(cal.id, v)}
+                    label={t("calendars.checkConflictsFor", { name: cal.name })}
+                  />
+                </li>
+              ))}
           </ul>
         </>
       )}

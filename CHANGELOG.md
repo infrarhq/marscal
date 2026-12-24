@@ -6,6 +6,43 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- Connected apps: use Marscal from Claude, ChatGPT, Codex, Claude Code and other apps that support
+  the Model Context Protocol, at `/mcp`. People choose what an app may do and disconnect it in
+  Settings. Administrators can turn connected apps off for the organisation. On a shared service they
+  start off for organisations that already exist.
+- Calendars: Marscal checks connected accounts every hour, finds new and removed calendars by itself
+  and writes to their owner when an account stops working.
+- Calendar review: a page that compares all connected calendars and points out busy times that do not
+  block bookings, one calendar connected twice, calendars of other people or holidays that block
+  bookings, calendars without events for a year and copies of an event with different times. Search,
+  filters and bulk changes for people with many calendars. Off by default, see
+  `MARSCAL_CALENDAR_REVIEW`.
+
+### Changed
+
+- `mcp` and `oauth` are reserved names for booking pages. Rename a person or team that uses one of
+  them before you upgrade.
+- The terms and the privacy notice of marscal.io describe connected apps and Calendar review.
+- Calendars: reconnecting an account keeps its calendars and settings instead of adding it again.
+- Calendars: a calendar that appears after connecting blocks bookings only when it is the person's
+  own. Calendars that others share wait for a choice.
+
+### Fixed
+
+- When Google Meet or Microsoft Teams takes too long to create a link, guests now get their
+  confirmation without it instead of none. The host is told, can add another link, and Marscal sends
+  the missing one as soon as it exists.
+- Calendars: Google accounts with more than 100 calendars were read in part, and more than 50 checked
+  calendars were not checked at all. Long lists from Microsoft are read to the end too.
+- Calendars: when Google or Microsoft is not available, the page says why and what to do instead of
+  naming an administrator setting that does not exist.
+- Calendars: connecting Google or Microsoft always asks which account to use, so a second account can
+  be added.
+
 ## [0.1.4] - 2026-12-24
 
 ### Changed
@@ -54,6 +91,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.4]: https://github.com/infrarhq/marscal/releases/tag/v0.1.4
 [0.1.3]: https://github.com/infrarhq/marscal/releases/tag/v0.1.3
 [0.1.2]: https://github.com/infrarhq/marscal/releases/tag/v0.1.2

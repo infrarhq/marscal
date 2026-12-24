@@ -4,6 +4,7 @@ import { loadConfig } from "./config.js";
 import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
 import { checkDeployment } from "./db/shared.js";
+import { pruneConnectedApps } from "./mcp/oauth.js";
 
 const config = loadConfig();
 const db = createPool(config.databaseUrl);
@@ -21,14 +22,17 @@ const app = await buildApp({ config, db, defaultMetrics: true });
 if (config.worker) app.marscal.worker.start();
 // Destination calendars stay complete: writes that used up their retries, or that waited for
 // an account to sync again, are queued again (CalendarService.reconcileDestinations).
-const reconcile = config.worker
+// Accounts are checked first, so one that works again gets its bookings in the same turn.
+const { calendars, shared } = app.marscal;
+const calendarTurn = config.worker
   ? setInterval(async () => {
       try {
-        const reconcile = () => app.marscal.calendars.reconcileDestinations();
-        if (app.marscal.shared) await app.marscal.shared.reconcile(reconcile);
-        else await reconcile();
+        const check = () => calendars.checkConnections();
+        const reconcile = () => calendars.reconcileDestinations();
+        await (shared ? shared.each("calendar_checks", check) : check());
+        await (shared ? shared.each("destinations", reconcile) : reconcile());
       } catch (err) {
-        app.log.warn({ err }, "calendar reconcile failed");
+        app.log.warn({ err }, "calendar check or reconcile failed");
       }
     }, 300_000)
   : undefined;
@@ -36,6 +40,7 @@ const housekeeping = setInterval(async () => {
   try {
     if (app.marscal.shared) return await app.marscal.shared.prune();
     await pruneExpiredSessions(db);
+    await pruneConnectedApps(db);
     await db.query(
       "DELETE FROM jobs WHERE (done_at < now() - interval '14 days') OR (failed_at < now() - interval '60 days')",
     );
@@ -48,7 +53,7 @@ const housekeeping = setInterval(async () => {
 async function shutdown(signal: string) {
   app.log.info({ signal }, "shutting down");
   clearInterval(housekeeping);
-  clearInterval(reconcile);
+  clearInterval(calendarTurn);
   app.marscal.worker.stop();
   await app.close();
   await db.end();

@@ -90,6 +90,7 @@ type Route =
   | "session"
   | "mfa"
   | "api_key"
+  | "app"
   | "scim"
   | "invitation"
   | "workspace"
@@ -151,10 +152,9 @@ export class SharedDatabase {
     return rows;
   }
 
-  async reconcile(fn: () => Promise<number>) {
-    const { rows } = await this.pool.query<{ id: string }>(
-      "SELECT marscal_shared.destinations() AS id",
-    );
+  /** Runs `fn` in each workspace that a `marscal_shared` function lists. */
+  async each(list: "destinations" | "calendar_checks", fn: () => Promise<number>) {
+    const { rows } = await this.pool.query<{ id: string }>(`SELECT marscal_shared.${list}() AS id`);
     for (const { id } of rows) await this.run(id, fn);
   }
 

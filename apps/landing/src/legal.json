@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-24",
+  "version": "2026-12-24T18:30",
   "updated": "Last updated 24 December 2026",
   "documents": [
     {
@@ -62,7 +62,8 @@
           "paragraphs": [
             "Marscal provides booking pages, availability, calendar connections, team scheduling and related notifications and automation. The plan and any separately agreed implementation or support work are described in the accepted order.",
             "You administer your organisation, its members, calendars, event types and booking rules. You are responsible for checking settings and for ensuring that people you authorise can use the service lawfully. Keep recovery methods and integration credentials secure, remove access when it is no longer needed and tell us promptly about suspected compromise.",
-            "The service depends on email, identity, calendar and meeting providers. Their availability, quotas and delivery rules can affect sign-in, available slots, meeting links and notifications. A booking is not a guarantee that a guest will attend or that a third-party message will arrive."
+            "The service depends on email, identity, calendar and meeting providers. Their availability, quotas and delivery rules can affect sign-in, available slots, meeting links and notifications. A booking is not a guarantee that a guest will attend or that a third-party message will arrive.",
+            "Members can connect apps supplied by others, including AI assistants, that use Marscal on their behalf. What an app does with a member's permission counts as done by that member. AI assistants can make mistakes, so check important changes. You choose the app and its provider, which is not our supplier, and its own terms apply to it. Administrators can turn connected apps off. We can limit or stop a connection that endangers the service or its data."
           ]
         },
         {
@@ -110,7 +111,8 @@
           "title": "Customer data and privacy",
           "paragraphs": [
             "You retain rights in your customer content. You authorise Qode to process it only as needed to provide the service, follow documented instructions and meet legal obligations. We do not acquire ownership of your booking data.",
-            "The [privacy notice](/privacy/) explains processing for which Qode is a controller. The [data processing agreement](/dpa/) governs personal data processed on behalf of an organisation when incorporated into its service agreement. The [subprocessor list](/subprocessors/) identifies the managed service's infrastructure provider. Your own calendar, identity and meeting suppliers may have separate terms.",
+            "The [privacy notice](/privacy/) explains processing for which Qode is a controller. The [data processing agreement](/dpa/) governs personal data processed on behalf of an organisation when incorporated into its service agreement. The [subprocessor list](/subprocessors/) identifies the managed service's infrastructure provider. Your own calendar, identity, meeting and connected app suppliers may have separate terms.",
+            "When a member connects an app, you instruct us to make the information that member can see available to the app's provider. Before you use an app for your organisation, check that your agreement with its provider covers this information, including any transfer outside the European Economic Area, and that your notice to guests mentions such recipients. If it does not, turn connected apps off.",
             "Organisation administrators can manage access and request data return or deletion. Removing a member revokes access and retains booking history; it is not automatic erasure. Contact [privacy@infrar.io](mailto:privacy@infrar.io) for a verified data request. Restrictions required for legal retention or the rights of others will be explained."
           ]
         },
@@ -219,8 +221,11 @@
           "title": "Connected calendars and integrations",
           "paragraphs": [
             "Connecting Google Calendar, Microsoft 365 or CalDAV lets Marscal read the calendar list and availability for calendars selected for conflict checking, and create or remove booking events in the chosen destination calendar. Native meeting links are created when configured. Access tokens or CalDAV credentials and calendar metadata are stored to maintain the connection. Stored integration credentials are encrypted with an application key.",
+            "When you open Calendar review, Marscal also reads the titles and times of events in your connected calendars. It compares them in your browser and does not store them.",
             "We use calendar information to deliver the scheduling functions you request. We do not sell it, use it for advertising or use it to train general-purpose AI models. Our use and transfer of information received from Google APIs is subject to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited Use requirements.",
-            "You can disconnect an integration in Marscal and revoke its permissions with its provider. Disconnecting stops future access through that connection; it does not automatically erase existing bookings or copies already sent to calendar participants. Configured webhooks, meeting services and emails send relevant booking data to the destinations chosen by your organisation."
+            "You can disconnect an integration in Marscal and revoke its permissions with its provider. Disconnecting stops future access through that connection; it does not automatically erase existing bookings or copies already sent to calendar participants. Configured webhooks, meeting services and emails send relevant booking data to the destinations chosen by your organisation.",
+            "A member can connect an app of their choice, such as Claude, ChatGPT or Codex, that uses Marscal for them. After the member allows it, the app can read their profile, event types, free times and the bookings they can see, including names, email addresses, notes and answers of guests. Free times are worked out from connected calendars; the titles and details of other calendar events are not shared. If the member also allows changes, the app can create, approve, reject and cancel bookings. We send this information only when the app asks for it with the member's permission.",
+            "The provider of a connected app handles what it receives under its own terms and privacy policy. These can differ from ours, including on the training of AI models. Members can disconnect an app in their settings and administrators can turn connected apps off. Disconnecting does not erase what the app already received."
           ]
         },
         {
@@ -228,7 +233,7 @@
           "title": "Where data comes from and who receives it",
           "paragraphs": [
             "We receive data from you, organisation administrators, authorised identity or provisioning providers, booking participants and connected services. An administrator or organiser may supply your details before your first visit. Contact the organisation or us if you need to understand the source of a particular record.",
-            "Authorised Qode personnel may access data where needed for support, operation, security or a lawful request. Our [subprocessor list](/subprocessors/) identifies hosting, backup and transactional email processing. Organisation administrators and booking participants receive information appropriate to their roles; confirmation emails and calendar invitations necessarily disclose relevant event and participant details.",
+            "Authorised Qode personnel may access data where needed for support, operation, security or a lawful request. Our [subprocessor list](/subprocessors/) identifies hosting, backup and transactional email processing. Organisation administrators and booking participants receive information appropriate to their roles; confirmation emails and calendar invitations necessarily disclose relevant event and participant details. The provider of an app that a member connects receives the information described above.",
             "We may disclose necessary information to professional advisers, competent authorities or other recipients where required by law or to establish, exercise or defend legal claims. We do not sell personal data or run advertising profiles."
           ]
         },
@@ -237,7 +242,7 @@
           "title": "Location and international transfers",
           "paragraphs": [
             "The managed service's application and primary database are hosted with Scaleway in France. Configured off-site backups and transactional email also use Scaleway services in the EU. This describes our hosting location, not a guarantee that every recipient or integration processes data only in the EU.",
-            "Your chosen identity, calendar, video, webhook and email recipients may process data elsewhere under their own arrangements. If Qode engages a recipient for a restricted transfer outside the EEA, it must first establish an applicable GDPR transfer basis, such as an adequacy decision or appropriate contractual safeguards, and provide information on request. We do not activate a new subprocessor merely by listing a possible future service."
+            "Your chosen identity, calendar, video, webhook, email and connected app recipients may process data elsewhere, including in the United States, under their own arrangements. If Qode engages a recipient for a restricted transfer outside the EEA, it must first establish an applicable GDPR transfer basis, such as an adequacy decision or appropriate contractual safeguards, and provide information on request. We do not activate a new subprocessor merely by listing a possible future service."
           ]
         },
         {
@@ -246,7 +251,7 @@
           "paragraphs": [
             "Waitlist details are kept until we have sent the requested launch information and completed the launch contact process, or until you withdraw consent or request deletion. The waitlist never subscribed anyone to unrelated marketing.",
             "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. Account closure, data return and erasure can be requested through [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
-            "Session cookies normally expire after 14 days, with a configurable service lifetime. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records.",
+            "Session cookies normally expire after 14 days, with a configurable service lifetime. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records. Access for a connected app lasts one hour and is renewed while the app is in use. A connection that is not used for 30 days ends and routine housekeeping removes its record. Audit records keep the name of the app and the changes it made.",
             "Routine database backups are rotated after 14 days locally and expire after 90 days in off-site storage. Release recovery copies are kept for rollback and reviewed when no longer needed for recovery. Deletion requests include recovery copies; copies awaiting expiry are restricted from ordinary use, and any restoration must reapply the deletion instruction.",
             "Website statistics are kept as daily totals that identify nobody. A scrambled identifier made from the shortened IP address and the browser name stays in memory for up to a day, to count a visitor once, and is never stored.",
             "Technical logs use size-based rotation, so their lifetime depends on traffic. We retain incident evidence, legal correspondence and accounting records only for the investigation, applicable statutory period or establishment, exercise or defence of legal claims. We can explain the retention applying to a specific request."
@@ -518,7 +523,7 @@
           "id": "integrations",
           "title": "Services selected by customers",
           "paragraphs": [
-            "Google Calendar, Microsoft 365, CalDAV, company identity providers, meeting services and webhook recipients are used only when selected or configured for the organisation. Their role depends on the customer's arrangement and the service involved. They are not all automatically engaged as Qode subprocessors.",
+            "Google Calendar, Microsoft 365, CalDAV, company identity providers, meeting services, webhook recipients and apps connected by members, such as Claude, ChatGPT and Codex, are used only when selected or configured for the organisation. Their role depends on the customer's arrangement and the service involved. They are not all automatically engaged as Qode subprocessors.",
             "Connecting a service can send it booking information, participants, calendar events or authentication details needed for the requested function. The customer must review its own provider agreements, processing locations and transfer arrangements. Email delivery also involves the recipient's chosen mail provider."
           ]
         },

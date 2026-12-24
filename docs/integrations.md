@@ -12,9 +12,33 @@
 - `https://<marscal>/api/calendars/google/callback`
 - `https://<marscal>/api/calendars/microsoft/callback`
 
+There is no switch for this in the administration pages: restart Marscal after setting the variables.
+For Microsoft:
+
+1. In the Microsoft Entra admin center open **App registrations** and select **New registration**.
+   To accept company and personal accounts choose **Any Entra ID Tenant + Personal Microsoft
+   accounts** and keep `MICROSOFT_TENANT` at `common`.
+2. Add the redirect address above for the platform **Web**.
+3. Create a client secret under **Certificates & secrets**. It lasts at most 24 months: replace it
+   before it expires, or every Microsoft calendar stops.
+
+Marscal asks for the delegated permissions `offline_access`, `openid`, `email`, `User.Read` and
+`Calendars.ReadWrite`. Many companies let only their Microsoft administrator approve calendar
+access. People there see a request for approval until that administrator accepts it.
+
 Busy time in any connected calendar blocks slots. Bookings are written to the destination
 calendar and removed when cancelled. Failed writes are retried, and a new destination takes
 over the upcoming bookings.
+
+Accounts are checked every hour. When one stops working, its owner gets an email and can
+reconnect it with its settings kept. New calendars appear by themselves: the person's own ones
+block slots at once, those that others share only after the person turns them on.
+
+**Calendar review** compares all of a person's calendars and suggests what to change: which ones
+block bookings, which are only listed and which to ignore. It is off by default and
+`MARSCAL_CALENDAR_REVIEW` turns it on for some people or for everybody. While the page is open,
+Marscal reads the titles and times of the next three months, never guests, notes or places, and
+stores none of it. It changes nothing in the connected calendars.
 
 ## Meeting links
 
@@ -44,6 +68,40 @@ Failed deliveries are retried and listed in a log. Private network targets are r
 
 Create a key in **Settings → API keys**. The OpenAPI reference of your installation is at
 `/api/docs`.
+
+## Connected apps
+
+People can use Marscal from Claude, ChatGPT, Codex, Claude Code and other apps that support the
+[Model Context Protocol](https://modelcontextprotocol.io). The address is `https://<marscal>/mcp`.
+**Settings → Connected apps** shows it with the steps for each app, and lists the connections.
+
+There is nothing to configure on the server. An app that runs in the cloud, such as Claude or
+ChatGPT on the web, must be able to reach the server from the internet. Codex and Claude Code run
+on the person's computer and can also use a private address:
+
+```sh
+claude mcp add --transport http marscal https://<marscal>/mcp
+codex mcp add marscal --url https://<marscal>/mcp
+```
+
+The person signs in to Marscal, sees which app asks and allows it to read, or to read and change
+bookings. The app then acts as that person and sees what they see:
+
+| Tool | Access |
+|---|---|
+| `get_me`, `list_event_types`, `find_available_slots`, `list_bookings`, `get_booking` | Read |
+| `create_booking`, `confirm_booking`, `reject_booking`, `cancel_booking`, `request_reschedule` | Change. Guests get the usual emails |
+
+A connection can make 60 changes in an hour. Each change is in the audit log with the name of the
+app. A connection that is not used for 30 days ends. People disconnect an app in **Settings →
+Connected apps**, and an administrator can turn all of them off in **Organisation → Advanced**.
+
+The app receives booking data, including the names, email addresses, notes and answers of guests.
+What happens to it there depends on the terms of that app. Decide whether that fits your
+organisation before people connect one.
+
+A reverse proxy must forward `/mcp`, `/oauth/` and `/.well-known/oauth-` to Marscal, along with
+everything else.
 
 ## Embeds
 
