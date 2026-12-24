@@ -23,10 +23,6 @@ contain breaking changes.
 
 ### Added
 
-- The feedback button appears only when the server has a key to forward reports.
-- The self-hosted package accepts `MARSCAL_VIDEO_URL_TEMPLATE` in `.env`, and its guide starts
-  from the published image.
-- Pages answer `HEAD` requests like `GET`, so uptime monitors no longer see a 404.
 - Self-hosted installations can set `MARSCAL_VIDEO_URL_TEMPLATE` in `.env` to use their own video service.
 
 ### Changed

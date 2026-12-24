@@ -21,7 +21,7 @@ export function Wordmark({ size = 22 }: { size?: number }) {
         aria-hidden="true"
         style={{
           height: nameHeight,
-          width: nameHeight * 4.3645,
+          width: nameHeight * 4.377,
           marginBottom: size * 0.08,
         }}
       />
