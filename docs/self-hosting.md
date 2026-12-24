@@ -16,7 +16,7 @@ Every [release](https://github.com/infrarhq/marscal/releases) has a public image
 and ARM64. Take the deployment files from the same version:
 
 ```sh
-version=0.1.3    # the release you want to run
+version=0.1.4    # the release you want to run
 git clone --depth 1 --branch "v$version" https://github.com/infrarhq/marscal.git
 mkdir -m 700 marscal-instance
 cp marscal/deploy/self-hosted/{compose.yaml,check.mjs,init.sql,setup.sh,Caddyfile} marscal-instance/
@@ -24,7 +24,7 @@ cd marscal-instance
 sh setup.sh
 ```
 
-The image is `ghcr.io/infrarhq/marscal:0.1.3`, with the version you chose. To build it
+The image is `ghcr.io/infrarhq/marscal:0.1.4`, with the version you chose. To build it
 yourself instead, use a clean checkout of a reviewed revision, without secrets, backups or
 a live installation inside it, and run in the repository root:
 
@@ -192,7 +192,7 @@ trusted TLS proxy. Replace the version, origin, admin mailbox and domain.
 ```yaml
 image:
   repository: ghcr.io/infrarhq/marscal
-  tag: "0.1.3"
+  tag: "0.1.4"
 publicUrl: https://cal.example.org
 existingSecret: marscal-runtime
 config:
