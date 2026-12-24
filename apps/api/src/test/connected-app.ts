@@ -26,8 +26,15 @@ export const APPS = {
   },
 };
 
+/** A name that breaks in the middle of an emoji when it is cut by code units. */
+export const EMOJI_APP = {
+  client_id: "https://emoji.test/client.json",
+  client_name: `${"a".repeat(79)}\u{1F680}!`,
+  redirect_uris: ["https://emoji.test/callback"],
+};
+
 export const appClientFetch: FetchClient = async (url) => {
-  const found = Object.values(APPS).find((a) => a.client_id === url);
+  const found = [...Object.values(APPS), EMOJI_APP].find((a) => a.client_id === url);
   return found ? Response.json(found) : new Response("missing", { status: 404 });
 };
 

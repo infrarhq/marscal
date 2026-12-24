@@ -43,6 +43,8 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+  /** Off unless a test is about the limits. */
+  rateLimit?: boolean;
   stripeClient?: BuildOptions["stripeClient"];
   calendarClientFactory?: ClientFactory;
   oidcFactory?: OidcFactory;
@@ -109,7 +111,7 @@ export async function createHarness(opts: HarnessOptions = {}): Promise<Harness>
     db,
     logger: false,
     stripeClient: opts.stripeClient,
-    rateLimit: false,
+    rateLimit: opts.rateLimit ?? false,
     mailer,
     calendarClientFactory: opts.calendarClientFactory,
     oidcFactory: opts.oidcFactory,

@@ -353,7 +353,8 @@ export async function oauthRoutes(app: TypedApp, deps: OAuthDeps): Promise<void>
           if (kind === "code") {
             const proof = sha256(body.code_verifier ?? "");
             if (
-              row.redirect_uri !== body.redirect_uri ||
+              // OAuth 2.1 dropped it from this request: PKCE already ties the code to the app.
+              (body.redirect_uri !== undefined && row.redirect_uri !== body.redirect_uri) ||
               !hashesEqual(proof, Buffer.from(row.code_challenge ?? "", "base64url"))
             )
               return null;

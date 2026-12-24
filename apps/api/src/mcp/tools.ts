@@ -318,19 +318,23 @@ export const TOOLS: Tool[] = [
     async run(ctx, args) {
       const zone = zoneFor(ctx, args.timezone);
       const b = await getBooking(ctx.db, ctx.user, args.uid);
+      const byGuest = b.cancelledBy === "attendee" && b.cancellationReason;
       const label = (id: string) => b.questions.find((q) => q.id === id)?.label ?? id;
       return {
         ...bookingView(b, zone),
-        cancellationReason: b.cancellationReason ?? undefined,
-        writtenByGuests: b.attendees.map((a) => ({
-          guest: a.name,
-          left: a.cancelled || undefined,
-          notes: a.notes || undefined,
-          answers: Object.entries(a.responses ?? {}).map(([id, answer]) => ({
-            question: label(id),
-            answer,
+        cancellationReason: byGuest ? undefined : (b.cancellationReason ?? undefined),
+        writtenByGuests: {
+          cancellationReason: byGuest || undefined,
+          guests: b.attendees.map((a) => ({
+            guest: a.name,
+            left: a.cancelled || undefined,
+            notes: a.notes || undefined,
+            answers: Object.entries(a.responses ?? {}).map(([id, answer]) => ({
+              question: label(id),
+              answer,
+            })),
           })),
-        })),
+        },
       };
     },
   }),

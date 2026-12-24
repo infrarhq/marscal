@@ -337,10 +337,11 @@ Marscal is the OAuth 2.1 authorization server for this endpoint alone:
 - These tokens work at `/mcp` and nowhere else. Sessions and API keys do not work there.
 - Consent needs a browser session. An API key cannot connect an app.
 
-Guests write part of what the tools return. Lists leave their notes out, the detail puts them under
-`writtenByGuests`, and the instructions tell the app not to follow them. That lowers the risk of
-injected instructions but cannot remove it. The limits are the ones above: the rights of the
-person, the scopes they allowed, 60 changes in an hour and the audit log.
+Guests write part of what the tools return. Lists leave their notes out. The detail puts them, and
+the reason a guest gave for cancelling, under `writtenByGuests`, and the instructions tell the app
+not to follow them. That lowers the risk of injected instructions but cannot remove it. The limits
+are the ones above: the rights of the person, the scopes they allowed, 60 changes in an hour and the
+audit log.
 
 ## Shared service
 

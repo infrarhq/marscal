@@ -41,7 +41,8 @@ function displayName(value: unknown, fallback: string): string {
     .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return name.slice(0, 80) || fallback;
+  // By character, not by code unit: half an emoji is not valid text.
+  return [...name].slice(0, 80).join("").trim() || fallback;
 }
 
 /** True for `http://localhost` and the like: the app runs on the person's own computer. */
@@ -52,7 +53,8 @@ export function isLoopback(uri: string): boolean {
 
 /** Exact match, except the port of a loopback address, which the app picks when it starts. */
 export function redirectAllowed(registered: string[], requested: string): boolean {
-  if (!URL.canParse(requested)) return false;
+  // The URL parser drops control characters, but the text itself is stored and compared.
+  if (/[\p{C}\s]/u.test(requested) || !URL.canParse(requested)) return false;
   const url = new URL(requested);
   if (url.hash || url.username || url.password) return false;
   if (url.protocol === "https:") return registered.includes(requested);

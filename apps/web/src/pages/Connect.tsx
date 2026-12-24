@@ -142,14 +142,17 @@ export function ConnectPage() {
                 <span className="strong">{me.name}</span>
                 <span className="muted small">{me.email}</span>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void switchAccount()}
-              >
-                {t("connect.switch")}
-              </Button>
+              {/* A company sign in would only bring the same person back. */}
+              {me.authMethod === "email" && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void switchAccount()}
+                >
+                  {t("connect.switch")}
+                </Button>
+              )}
             </div>
 
             <div className="connect-scopes">

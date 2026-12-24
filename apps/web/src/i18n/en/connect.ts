@@ -8,7 +8,7 @@ export default {
   "connect.switch": "Use another account",
   "connect.read": "See your schedule",
   "connect.readHint":
-    "Your profile, event types, free times and bookings, with the names, email addresses, notes and answers of your guests.",
+    "Your profile, event types and bookings, with the names, email addresses, notes and answers of your guests, and the free times worked out from your calendars.",
   "connect.write": "Change your bookings",
   "connect.writeHint":
     "Book, approve, reject and cancel for you. Guests get an email about each change. Turn this off and {name} can only read.",
