@@ -15,6 +15,7 @@ import {
   initialiseWorkspace,
   SharedDatabase,
 } from "./db/shared.js";
+import { loadSettings } from "./modules/admin.js";
 import { adminUrl, databaseAvailable } from "./test/harness.js";
 
 it("asks people to accept the documents that are published", async () => {
@@ -77,6 +78,9 @@ describe.skipIf(!(await databaseAvailable()))("moving to the shared service", ()
   it("isolates later organisations from the converted one", async () => {
     const second = randomUUID();
     await db.run(second, () => withTx(db, initialiseWorkspace));
+    // Only an organisation from before connected apps starts with them off.
+    expect((await db.run(first, () => loadSettings(db))).allowConnectedApps).toBe(false);
+    expect((await db.run(second, () => loadSettings(db))).allowConnectedApps).toBe(true);
     const count = await db.run(second, () => db.query("SELECT 1 FROM users"));
     expect(count.rowCount).toBe(0);
     await expect(

@@ -6,11 +6,14 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Added
 
 - Connected apps: use Marscal from Claude, ChatGPT, Codex, Claude Code and other apps that support
   the Model Context Protocol, at `/mcp`. People choose what an app may do and disconnect it in
-  Settings. Administrators can turn connected apps off for the organisation.
+  Settings. Administrators can turn connected apps off for the organisation. On a shared service they
+  start off for organisations that already exist.
 - Calendars: Marscal checks connected accounts every hour, finds new and removed calendars by itself
   and writes to their owner when an account stops working.
 - Calendar review: a page that compares all connected calendars and points out busy times that do not
@@ -21,6 +24,9 @@ contain breaking changes.
 
 ### Changed
 
+- `mcp` and `oauth` are reserved names for booking pages. Rename a person or team that uses one of
+  them before you upgrade.
+- The terms and the privacy notice of marscal.io describe connected apps and Calendar review.
 - Calendars: reconnecting an account keeps its calendars and settings instead of adding it again.
 - Calendars: a calendar that appears after connecting blocks bookings only when it is the person's
   own. Calendars that others share wait for a choice.
@@ -85,6 +91,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.4]: https://github.com/infrarhq/marscal/releases/tag/v0.1.4
 [0.1.3]: https://github.com/infrarhq/marscal/releases/tag/v0.1.3
 [0.1.2]: https://github.com/infrarhq/marscal/releases/tag/v0.1.2

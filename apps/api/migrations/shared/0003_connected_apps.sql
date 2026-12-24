@@ -33,3 +33,10 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $
   DELETE FROM oauth_tokens WHERE expires_at<=now();
   DELETE FROM oauth_grants g WHERE NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id=g.id);
 $$;
+
+-- Organisations that are already here accepted terms without connected apps. An
+-- administrator turns them on. A choice somebody has made stays.
+INSERT INTO instance_settings (workspace_id, key, value)
+  SELECT workspace_id, 'general', '{"allowConnectedApps": false}' FROM cloud_settings
+  ON CONFLICT ON CONSTRAINT instance_settings_pkey
+  DO UPDATE SET value = EXCLUDED.value || instance_settings.value, updated_at = now();
