@@ -11,6 +11,7 @@ import { Type as T } from "@sinclair/typebox";
 import type { AppDeps, TypedApp } from "../app.js";
 import { requireTeamManager, requireUser } from "../auth/guard.js";
 import type { SessionUser } from "../auth/sessions.js";
+import { applyToExisting } from "../automation/workflows.js";
 import { type Db, type Queryable, withTx } from "../db/pool.js";
 import { enqueue } from "../jobs/queue.js";
 import { audit } from "../lib/audit.js";
@@ -93,6 +94,17 @@ async function linkEventTypes(
 function validateWorkflow(b: WorkflowInput): void {
   if (b.action === "email_address" && !b.emailTo)
     throw badRequest("email_required", "Enter the address to email");
+  if (b.applyToExisting && b.trigger !== "before_start" && b.trigger !== "after_end")
+    throw badRequest(
+      "not_timed",
+      "Only emails before the start or after the end can be planned for bookings already made",
+    );
+}
+
+/** The answer to a save, after planning the email for bookings already made when asked. */
+async function savedWorkflow(tx: Queryable, id: string, input: WorkflowInput): Promise<Workflow> {
+  const appliedTo = input.applyToExisting ? await applyToExisting(tx, id) : undefined;
+  return { ...(await loadWorkflow(tx, id)), appliedTo };
 }
 
 async function loadWorkflow(db: Queryable, id: string): Promise<Workflow> {
@@ -122,7 +134,7 @@ export async function createWorkflow(
   validateWorkflow(input);
   await assertScope(db, input.teamId, user);
   const owner = { userId: input.teamId ? null : user.id, teamId: input.teamId ?? null };
-  const id = await withTx(db, async (tx) => {
+  return withTx(db, async (tx) => {
     const { rows } = await tx.query<{ id: string }>(
       `INSERT INTO workflows (user_id, team_id, name, trigger, offset_minutes, action, email_to, subject, body, active)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
@@ -139,10 +151,10 @@ export async function createWorkflow(
         input.active ?? true,
       ],
     );
-    await linkEventTypes(tx, rows[0]?.id as string, input.eventTypeIds, owner);
-    return rows[0]?.id as string;
+    const id = rows[0]?.id as string;
+    await linkEventTypes(tx, id, input.eventTypeIds, owner);
+    return savedWorkflow(tx, id, input);
   });
-  return loadWorkflow(db, id);
 }
 
 /** `change` sees the workflow as it is now. The lock keeps changes at the same time apart. */
@@ -176,7 +188,7 @@ export async function updateWorkflow(
       userId: owner.user_id,
       teamId: owner.team_id,
     });
-    return loadWorkflow(tx, id);
+    return savedWorkflow(tx, id, input);
   });
 }
 

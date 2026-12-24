@@ -103,7 +103,8 @@ applies at once and the app stays connected.
 
 Some settings stay in Marscal. An app cannot make a workflow that writes to a fixed address, change
 the page guests see after booking, create team event types or choose their hosts. A reminder applies
-to bookings made or moved after it was created.
+to bookings made or moved after it was created. An app can also apply it to bookings already made, when
+you ask for it.
 
 A connection can make 60 changes in an hour. Each change is in the audit log with the name of the
 app. A connection that is not used for 30 days ends. People disconnect an app in **Settings →

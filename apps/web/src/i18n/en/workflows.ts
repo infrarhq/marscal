@@ -80,6 +80,15 @@ export default {
   "workflows.phrase.cancelled": "when a booking is cancelled",
   "workflows.consequence.timed":
     "Scheduled when a booking is made or moved, so it applies to bookings made after you save.",
+  "workflows.consequence.existing":
+    "Scheduled for bookings made after you save, and for those already made when its time is still ahead.",
+  "workflows.existing.label": "Also for bookings already made",
+  "workflows.existing.new": "Nobody gets an email whose time has already passed.",
+  "workflows.existing.edit":
+    "Replaces what this workflow had planned. If this is off, emails planned before keep their time.",
+  "workflows.applied_none": "No booking already made still needs it",
+  "workflows.applied_one": "Planned for {count} booking already made",
+  "workflows.applied_other": "Planned for {count} bookings already made",
   "workflows.consequence.booked": "Sent as soon as a booking is made.",
   "workflows.consequence.rescheduled": "Sent as soon as a booking moves to a new time.",
   "workflows.consequence.cancelled": "Sent as soon as a booking is cancelled.",

@@ -31,11 +31,12 @@ async function workflowsFor(
   q: Queryable,
   eventTypeId: string,
   triggers: Trigger[],
+  lock = "",
 ): Promise<WorkflowRow[]> {
   const { rows } = await q.query<WorkflowRow>(
     `SELECT w.id, w.trigger, w.offset_minutes, w.action, w.email_to, w.subject, w.body
        FROM workflows w JOIN workflow_event_types we ON we.workflow_id = w.id
-      WHERE w.active AND we.event_type_id = $1 AND w.trigger = ANY($2::text[])`,
+      WHERE w.active AND we.event_type_id = $1 AND w.trigger = ANY($2::text[]) ${lock}`,
     [eventTypeId, triggers],
   );
   return rows;
@@ -57,7 +58,21 @@ export async function scheduleWorkflows(
     await enqueue(q, "workflow.run", { workflowId: w.id, bookingId: b.id }, { maxAttempts: 4 });
   if (trigger === "cancelled" || b.status !== "accepted") return;
 
-  for (const w of await workflowsFor(q, b.eventType.id, ["before_start", "after_end"])) {
+  // The lock waits for somebody who is applying a workflow to this booking right now.
+  const timed = await workflowsFor(
+    q,
+    b.eventType.id,
+    ["before_start", "after_end"],
+    "FOR SHARE OF w",
+  );
+  const { rows } = await q.query<{ id: string }>(
+    `SELECT payload->>'workflowId' AS id FROM jobs
+      WHERE group_key = $1 AND kind = 'workflow.run' AND done_at IS NULL AND failed_at IS NULL`,
+    [reminderGroup(b.id)],
+  );
+  const planned = new Set(rows.map((r) => r.id));
+  for (const w of timed) {
+    if (planned.has(w.id)) continue;
     const at =
       w.trigger === "before_start"
         ? b.startAt.getTime() - w.offset_minutes * 60_000
@@ -70,6 +85,34 @@ export async function scheduleWorkflows(
       { runAt: new Date(Math.max(at, now)), groupKey: reminderGroup(b.id), maxAttempts: 4 },
     );
   }
+}
+
+/**
+ * Plans a timed workflow for the bookings that exist already, in place of what it had planned.
+ * Emails whose time has passed are left out. Returns the number of bookings.
+ */
+export async function applyToExisting(q: Queryable, workflowId: string): Promise<number> {
+  // What is due or being retried goes out as planned: its time would not come again.
+  await q.query(
+    `UPDATE jobs SET failed_at = now(), last_error = 'replaced'
+      WHERE kind = 'workflow.run' AND group_key IS NOT NULL AND payload->>'workflowId' = $1
+        AND done_at IS NULL AND failed_at IS NULL AND attempts = 0 AND run_at > now()`,
+    [workflowId],
+  );
+  const { rowCount } = await q.query(
+    `INSERT INTO jobs (kind, payload, run_at, group_key, max_attempts)
+     SELECT 'workflow.run', jsonb_build_object('workflowId', w.id, 'bookingId', b.id), due.at, $2 || b.id, 4
+       FROM workflows w
+       JOIN workflow_event_types we ON we.workflow_id = w.id
+       JOIN bookings b ON b.event_type_id = we.event_type_id AND b.status = 'accepted'
+      CROSS JOIN LATERAL (
+            SELECT CASE w.trigger
+                   WHEN 'before_start' THEN b.start_at - make_interval(mins => w.offset_minutes)
+                   WHEN 'after_end' THEN b.end_at + make_interval(mins => w.offset_minutes) END AS at) due
+      WHERE w.id = $1 AND due.at > now()`,
+    [workflowId, reminderGroup("")],
+  );
+  return rowCount ?? 0;
 }
 
 function fill(template: string, vars: Record<string, string>): string {

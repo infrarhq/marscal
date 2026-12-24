@@ -512,10 +512,14 @@ const WORKFLOW_SETTINGS = {
     `Plain text. Marscal fills in these variables, also in the subject: ${WORKFLOW_VARIABLES.map((v) => `{${v}}`).join(", ")}. {manage_url} lets a guest cancel or move the booking.`,
   ),
   active: about(w.active, "False pauses it."),
+  applyToExisting: about(
+    w.applyToExisting,
+    "Only for before_start and after_end. True also plans the email for bookings already made, once, when its time is still ahead. It replaces what this workflow had planned. Ask the person first.",
+  ),
 };
 const WorkflowId = about(Uuid, "From list_workflows.");
 const TIMED_NOTE =
-  "It applies to bookings made or moved from now on. Bookings already made keep the emails that were planned for them.";
+  "It applies to bookings made or moved from now on. Bookings already made keep the emails that were planned for them, unless applyToExisting is true.";
 
 const isTimed = (trigger: Workflow["trigger"]) =>
   trigger === "before_start" || trigger === "after_end";
@@ -552,7 +556,8 @@ async function checkWorkflow(
 
 async function workflowAnswer(ctx: ToolContext, workflow: Workflow) {
   const [view] = await workflowViews(ctx, [workflow]);
-  return { ...view, ...(isTimed(workflow.trigger) ? { note: TIMED_NOTE } : {}) };
+  const note = isTimed(workflow.trigger) && workflow.appliedTo === undefined;
+  return { ...view, ...(note ? { note: TIMED_NOTE } : {}) };
 }
 
 const WORKFLOW_TOOLS = [
@@ -596,7 +601,7 @@ const WORKFLOW_TOOLS = [
     name: "update_workflow",
     title: "Change a workflow",
     description:
-      "Changes what you name and keeps the rest. active false pauses it. eventTypeIds replaces the list. A new time applies to bookings made or moved from now on, a new text to every email not sent yet.",
+      "Changes what you name and keeps the rest. active false pauses it. eventTypeIds replaces the list. A new time applies to bookings made or moved from now on, and with applyToExisting also to those already made. A new text applies to every email not sent yet.",
     scope: "marscal:manage",
     annotations: { ...REPLACE, ...OUTSIDE },
     input: input({ id: WorkflowId, ...optional(WORKFLOW_SETTINGS) }),
