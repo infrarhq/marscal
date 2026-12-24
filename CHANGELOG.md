@@ -6,6 +6,11 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Calendar review: holiday and birthday calendars on CalDAV servers are recognised by their name, and
+  a calendar whose events are all marked as free says so instead of looking like it blocks bookings.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

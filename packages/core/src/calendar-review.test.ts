@@ -14,6 +14,7 @@ const event = (title: string, at: number, more: Partial<ReviewEvent> = {}): Revi
 const calendar = (id: string, more: Partial<ReviewCalendar> = {}): ReviewCalendar => ({
   id,
   externalId: id,
+  name: id,
   kind: "own",
   readOnly: false,
   blocks: true,
@@ -91,6 +92,17 @@ describe("calendar review", () => {
       { rule: "shared_blocks", calendarIds: ["bob"], use: "show" },
       { rule: "reference_blocks", calendarIds: ["holidays"], use: "show" },
     ]);
+  });
+
+  it("knows a holiday calendar by its name when the server does not say what it is", () => {
+    const day = event("Natale", 0, { allDay: true, end: 24 * HOUR });
+    const found = reviewCalendars([
+      calendar("a", { name: "🇮🇹 Giorni festivi Italia", events: [day] }),
+      // Days somebody takes off are theirs, and a festival has times.
+      calendar("b", { name: "Ferie", events: [{ ...day, title: "Mare", uid: "m" }] }),
+      calendar("c", { name: "Festival", events: [event("Concert", 40)] }),
+    ]);
+    expect(found).toEqual([{ rule: "reference_blocks", calendarIds: ["a"], use: "show" }]);
   });
 
   it("proposes to ignore calendars without events for a year, except new ones", () => {

@@ -81,6 +81,8 @@ export default {
   "review.kind.reference": "Holidays and birthdays",
   "review.events_one": "{count} event in the next three months",
   "review.events_other": "{count} events in the next three months",
+  "review.eventsFree_one": "{count} event in the next three months, marked as free",
+  "review.eventsFree_other": "{count} events in the next three months, all marked as free",
   "review.lastEvent": "Last event in {when}",
   "review.noEvents": "No events for a year",
   "review.unread": "Could not be read",
