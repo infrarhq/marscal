@@ -1,5 +1,5 @@
 # Single container: the API serves the built web app on one port.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /src
 RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -13,7 +13,7 @@ RUN pnpm --filter @marscal/web build \
  && pnpm --filter @marscal/api build \
  && pnpm --filter @marscal/api deploy --prod --legacy /out
 
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
