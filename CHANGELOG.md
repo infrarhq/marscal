@@ -6,6 +6,8 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Added
 
 - Connected apps can change the setup, when the person allows it: event types, working hours, special
@@ -17,6 +19,8 @@ contain breaking changes.
 
 - Connected apps: free times that do not fit in one answer stop after a whole day and say where to
   continue.
+- The privacy notice of the managed service describes the new permission of connected apps.
+- The container image is built once for both processors, without emulation.
 
 ## [0.2.1] - 2026-12-24
 
@@ -116,6 +120,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
 [0.2.1]: https://github.com/infrarhq/marscal/releases/tag/v0.2.1
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.4]: https://github.com/infrarhq/marscal/releases/tag/v0.1.4

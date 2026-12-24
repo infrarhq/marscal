@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-24T18:30",
+  "version": "2026-12-24T19:30",
   "updated": "Last updated 24 December 2026",
   "documents": [
     {
@@ -224,7 +224,7 @@
             "When you open Calendar review, Marscal also reads the titles and times of events in your connected calendars. It compares them in your browser and does not store them.",
             "We use calendar information to deliver the scheduling functions you request. We do not sell it, use it for advertising or use it to train general-purpose AI models. Our use and transfer of information received from Google APIs is subject to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited Use requirements.",
             "You can disconnect an integration in Marscal and revoke its permissions with its provider. Disconnecting stops future access through that connection; it does not automatically erase existing bookings or copies already sent to calendar participants. Configured webhooks, meeting services and emails send relevant booking data to the destinations chosen by your organisation.",
-            "A member can connect an app of their choice, such as Claude, ChatGPT or Codex, that uses Marscal for them. After the member allows it, the app can read their profile, event types, free times and the bookings they can see, including names, email addresses, notes and answers of guests. Free times are worked out from connected calendars; the titles and details of other calendar events are not shared. If the member also allows changes, the app can create, approve, reject and cancel bookings. We send this information only when the app asks for it with the member's permission.",
+            "A member can connect an app of their choice, such as Claude, ChatGPT or Codex, that uses Marscal for them. After the member allows it, the app can read their profile, event types, free times and the bookings they can see, including names, email addresses, notes and answers of guests. Free times are worked out from connected calendars; the titles and details of other calendar events are not shared. If the member allows changes to bookings, the app can create, approve, reject and cancel them. If the member allows changes to the setup, the app can see, create, change and delete event types, working hours, time away with its reason, and workflows, which are automatic emails to guests and hosts. We send this information only when the app asks for it with the member's permission.",
             "The provider of a connected app handles what it receives under its own terms and privacy policy. These can differ from ours, including on the training of AI models. Members can disconnect an app in their settings and administrators can turn connected apps off. Disconnecting does not erase what the app already received."
           ]
         },
