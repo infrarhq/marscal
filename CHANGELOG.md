@@ -13,11 +13,6 @@ contain breaking changes.
 - New logo: the Mars disk split by its fault, with a lowercase wordmark drawn from Space Grotesk,
   an open source font.
 
-- The feedback button appears only when the server has a key to forward reports.
-- The self-hosted package accepts `MARSCAL_VIDEO_URL_TEMPLATE` in `.env`, and its guide starts
-  from the published image.
-- Pages answer `HEAD` requests like `GET`, so uptime monitors no longer see a 404.
-
 ## [0.1.2] - 2026-12-24
 
 ### Changed
@@ -28,6 +23,10 @@ contain breaking changes.
 
 ### Added
 
+- The feedback button appears only when the server has a key to forward reports.
+- The self-hosted package accepts `MARSCAL_VIDEO_URL_TEMPLATE` in `.env`, and its guide starts
+  from the published image.
+- Pages answer `HEAD` requests like `GET`, so uptime monitors no longer see a 404.
 - Self-hosted installations can set `MARSCAL_VIDEO_URL_TEMPLATE` in `.env` to use their own video service.
 
 ### Changed
