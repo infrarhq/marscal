@@ -5,9 +5,15 @@ updates:
     schedule: { interval: weekly }
     groups:
       minor-and-patch: { update-types: [minor, patch] }
+    # The types follow the Node.js version the image runs.
+    ignore:
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    # A new Node.js major is a deliberate change: Dockerfile, CI and types move together.
+    ignore:
+      - { dependency-name: node, update-types: ["version-update:semver-major"] }

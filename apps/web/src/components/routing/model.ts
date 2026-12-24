@@ -236,9 +236,7 @@ export function conditionMatches(c: RouteCondition, answer: unknown): boolean {
 }
 
 export type TraceStep =
-  | { status: "matched" }
-  | { status: "skipped"; failed: RouteCondition }
-  | { status: "unreached" };
+  { status: "matched" } | { status: "skipped"; failed: RouteCondition } | { status: "unreached" };
 
 export interface Evaluation {
   /** Index of the winning route, or -1 when the fallback applies. */

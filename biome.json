@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
     "includes": [
       "**",
@@ -7,6 +7,9 @@
       "!**/node_modules",
       "!**/coverage",
       "!apps/landing/src/*.html",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
       "!**/vendor/infrar-feedback"
     ]
   },
@@ -17,7 +20,8 @@
   },
   "linter": {
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": { "noDescendingSpecificity": "off" }
     }
   },
   "javascript": {
