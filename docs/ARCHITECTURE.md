@@ -283,7 +283,7 @@ transaction, into independent jobs:
 | `email.send` | One email (attendee or host), with an iCalendar REQUEST or CANCEL |
 | `calendar.sync` | Writes the booking into each host's destination calendar, or deletes it |
 | `webhook.deliver` | One signed POST; logged; retried with backoff |
-| `workflow.run` | One workflow's emails, now or at its due time (group key lets cancels drop it) |
+| `workflow.run` | One workflow's emails, now or at its due time (group key lets cancels drop it). Saving a workflow with `applyToExisting` plans it for bookings already made, in place of its earlier jobs |
 
 Workers claim due jobs with `FOR UPDATE SKIP LOCKED` and a five minute lease,
 so any number of replicas can run them and crashed work is retried.

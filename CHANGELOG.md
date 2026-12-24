@@ -6,9 +6,13 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
 ### Added
 
 - Connected apps: change what an app may do in Settings, without connecting it again.
+- Workflows before the start or after the end can also apply to bookings already made, with a box in
+  the editor, `applyToExisting` in the API and the same setting for connected apps.
 - Connected apps show the logos of Claude and OpenAI, chosen by the verified address of the app.
 
 ### Fixed
@@ -129,6 +133,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.3.1]: https://github.com/infrarhq/marscal/releases/tag/v0.3.1
 [0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
 [0.2.1]: https://github.com/infrarhq/marscal/releases/tag/v0.2.1
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0

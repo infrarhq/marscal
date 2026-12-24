@@ -387,6 +387,14 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
     expect(h.mailer.sent.filter((m) => m.subject === "Reminder").map((m) => m.to)).toEqual([
       "gail@example.com",
     ]);
+    // The booking above exists already: the new reminder reaches it only when asked.
+    const again = await ok("update_workflow", {
+      id: made.id,
+      offsetMinutes: 60,
+      applyToExisting: true,
+    });
+    expect(again).toMatchObject({ appliedTo: 1, offsetMinutes: 60 });
+    expect(again.note).toBeUndefined();
     await ok("delete_workflow", { id: made.id });
     expect(
       (await ok("list_workflows")).workflows.filter((w: { id: string }) => w.id === made.id),
