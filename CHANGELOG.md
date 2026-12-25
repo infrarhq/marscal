@@ -6,6 +6,13 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-25
+
+### Changed
+
+- New logo: the Mars disk with its fault and two craters is back, with an uppercase wordmark drawn
+  for Marscal and a clearer symbol at small sizes.
+
 ## [0.3.1] - 2026-12-24
 
 ### Added
@@ -134,6 +141,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.3.2]: https://github.com/infrarhq/marscal/releases/tag/v0.3.2
 [0.3.1]: https://github.com/infrarhq/marscal/releases/tag/v0.3.1
 [0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
 [0.2.1]: https://github.com/infrarhq/marscal/releases/tag/v0.2.1

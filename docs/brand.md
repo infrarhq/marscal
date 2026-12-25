@@ -64,19 +64,24 @@ The wordmarks are drawn artwork, not text: never retype them.
 
 ## Marscal application
 
-- The Marscal logo (2026-12-24) is the red Mars disk split in two by a stepped
-  fault, paired with the lowercase `marscal` wordmark. The two halves match by a
-  half turn: two sides that meet. The fault is a real gap, so the background
-  shows through it. Reuse this artwork without redrawing it or retyping it.
-- The wordmark is drawn from Space Grotesk SemiBold (SIL Open Font License) with
-  adjusted spacing. It is vector outlines, with no embedded fonts.
-- The canonical assets live in `apps/web/public/brand/`: `symbol.svg`, the
-  `symbol-small.svg` with a wider fault for 16 to 24 px, monochrome
-  `symbol-mono.svg` and `symbol-reverse.svg`, `wordmark.svg`, and horizontal
-  `logo.svg` and `logo-reverse.svg`. Keep the symbol circular, preserve aspect
-  ratios, and place it before or above the wordmark. Use a light wordmark on
-  dark backgrounds. The minimum symbol diameter is 16 px.
-- Artwork colour: Mars `#D04D36`. It does not replace the Infrar UI palette.
+- The Marscal logo (2026-12-25) is the red Mars disk with a narrow, stepped fault
+  and two craters, paired with the uppercase, widely spaced `MARSCAL` wordmark. The
+  symbol is the one approved on 2026-10-23. Reuse this artwork without redrawing it
+  or retyping it.
+- The wordmark is original lettering, not a font. It is related to Space Grotesk in
+  weight and curves, but it is not the same: the A has a flat top and straight feet,
+  and the leg of the R ends in the same straight foot. Never set the name in Space
+  Grotesk or Host Grotesk in place of the logo.
+- The canonical assets live in `apps/web/public/brand/`: `symbol.svg`,
+  `symbol-small.svg` for 32 px and less, monochrome `symbol-mono.svg` and
+  `symbol-reverse.svg`, `wordmark.svg`, and horizontal `logo.svg` and
+  `logo-reverse.svg`. The small symbol has a wider fault and larger, solid craters,
+  so that they stay visible. Every size keeps the fault and both craters. Keep the
+  symbol circular, preserve aspect ratios, and place it before or above the
+  wordmark. Use a light wordmark on dark backgrounds. The minimum symbol diameter
+  is 16 px.
+- Artwork colours: Mars `#D04D36`, fault `#141313`, craters `#9A3427`, and `#8E2C20`
+  for the craters of the small symbol. They do not replace the Infrar UI palette.
 - App branding uses the shared `Wordmark` component, including sign in, the
   application shell and public booking footers. The landing build copies the
   same assets for the English site and privacy page. Both use the
