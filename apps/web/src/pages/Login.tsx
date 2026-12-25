@@ -22,7 +22,7 @@ import { useSession } from "../session";
 import "./login.css";
 
 const RESEND_SECONDS = 30;
-const SYMBOL_SRC = "/brand/symbol.svg?v=20261224-fault";
+const SYMBOL_SRC = "/brand/symbol.svg?v=20261225";
 
 type Methods = Extract<LoginResult, { status: "mfa_required" }>["methods"];
 type Step =

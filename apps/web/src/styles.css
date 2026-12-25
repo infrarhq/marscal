@@ -3486,7 +3486,7 @@ body:has(.app) .save-capsule {
   display: block;
   flex-shrink: 0;
   background: currentColor;
-  mask: url("/brand/wordmark.svg?v=20261224") no-repeat center / contain;
+  mask: url("/brand/wordmark.svg?v=20261225") no-repeat center / contain;
 }
 .brand-bar {
   height: 3px;
