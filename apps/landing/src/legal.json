@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-25T08:15",
+  "version": "2026-12-25T08:27",
   "updated": "Last updated 25 December 2026",
   "documents": [
     {
@@ -411,7 +411,7 @@
               ],
               [
                 "Personal data",
-                "Identity and work contact details, roles and groups, availability, calendar metadata and credentials, booking and meeting details, answers, routing responses, messages, authentication and audit records"
+                "Identity and work contact details, optional profile photos, roles and groups, availability, calendar metadata and credentials, booking and meeting details, answers, routing responses, messages, authentication and audit records"
               ],
               [
                 "Sensitive data",
