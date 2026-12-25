@@ -1,4 +1,4 @@
-import { IsoDateTime, Nullable, UserSummary, Uuid, WebUrl } from "./common.js";
+import { ImagePath, IsoDateTime, Nullable, UserSummary, Uuid, WebUrl } from "./common.js";
 import { Question, Recurrence } from "./events.js";
 import { type Static, T } from "./typebox.js";
 
@@ -157,10 +157,13 @@ export const PublicProfile = T.Object({
   kind: T.Union([T.Literal("user"), T.Literal("team")]),
   slug: T.String(),
   name: T.String(),
+  /** The person's photo. Teams have none. */
+  image: ImagePath,
   description: T.String(),
   eventTypes: T.Array(PublicEventSummary),
   outOfOffice: Nullable(OutOfOfficeNotice),
   organizationName: T.String(),
+  organizationLogo: ImagePath,
   bookingFooter: T.String(),
 });
 export type PublicProfile = Static<typeof PublicProfile>;
@@ -185,10 +188,12 @@ export const PublicEventType = T.Object({
     kind: T.Union([T.Literal("user"), T.Literal("team")]),
     slug: T.String(),
     name: T.String(),
+    image: ImagePath,
   }),
-  hosts: T.Array(T.Object({ name: T.String() })),
+  hosts: T.Array(T.Object({ name: T.String(), image: ImagePath })),
   outOfOffice: Nullable(OutOfOfficeNotice),
   organizationName: T.String(),
+  organizationLogo: ImagePath,
   bookingFooter: T.String(),
 });
 export type PublicEventType = Static<typeof PublicEventType>;
@@ -251,7 +256,7 @@ export const PublicBooking = T.Object({
   endAt: IsoDateTime,
   status: BookingStatus,
   location: ResolvedLocation,
-  hosts: T.Array(T.Object({ name: T.String() })),
+  hosts: T.Array(T.Object({ name: T.String(), image: ImagePath })),
   attendee: T.Object({
     name: T.String(),
     email: T.String(),
@@ -286,5 +291,7 @@ export const PublicBooking = T.Object({
   canChange: T.Boolean(),
   seatsTotal: Nullable(T.Integer()),
   series: T.Array(T.Object({ uid: T.String(), startAt: IsoDateTime, status: BookingStatus })),
+  organizationName: T.String(),
+  organizationLogo: ImagePath,
 });
 export type PublicBooking = Static<typeof PublicBooking>;

@@ -1,4 +1,13 @@
-import { IsoDateTime, Nullable, Slug, TeamRole, Username, UserSummary, Uuid } from "./common.js";
+import {
+  ImagePath,
+  IsoDateTime,
+  Nullable,
+  Slug,
+  TeamRole,
+  Username,
+  UserSummary,
+  Uuid,
+} from "./common.js";
 import { type Static, T } from "./typebox.js";
 
 export const AuthMethod = T.Union([T.Literal("sso"), T.Literal("email")]);
@@ -8,6 +17,9 @@ export type AuthMethod = Static<typeof AuthMethod>;
 
 export const Me = T.Object({
   organisationSlug: T.String(),
+  /** Empty until an administrator sets it. */
+  organisationName: T.String(),
+  organisationLogo: ImagePath,
   deployment: T.Union([T.Literal("self_hosted"), T.Literal("cloud")]),
   id: Uuid,
   email: T.String(),
@@ -16,6 +28,7 @@ export const Me = T.Object({
   timezone: T.String(),
   timeFormat: T.Union([T.Literal(12), T.Literal(24)]),
   bio: T.String(),
+  image: ImagePath,
   isAdmin: T.Boolean(),
   setupDismissed: T.Boolean(),
   idpGroups: T.Array(T.String()),
@@ -69,7 +82,7 @@ export const AuthConfig = T.Object({
 export type AuthConfig = Static<typeof AuthConfig>;
 
 /** Version of the managed service documents, as published in apps/landing/src/legal.json. */
-export const LEGAL_VERSION = "2026-12-24T19:30";
+export const LEGAL_VERSION = "2026-12-25T08:15";
 
 // ── Email sign in and two-factor ────────────────────────────────────────────
 
@@ -266,6 +279,7 @@ export const AdminUser = T.Object({
   name: T.String(),
   email: T.String(),
   username: T.String(),
+  image: ImagePath,
   isAdmin: T.Boolean(),
   disabled: T.Boolean(),
   idpGroups: T.Array(T.String()),

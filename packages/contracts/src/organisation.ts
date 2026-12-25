@@ -1,8 +1,11 @@
+import { ImagePath } from "./common.js";
 import { type Static, T } from "./typebox.js";
 
 export const OrganisationProfile = T.Object({
   name: T.String(),
   slug: T.String(),
+  /** Shown on the public pages of the organisation. */
+  logo: ImagePath,
   revision: T.Integer({ minimum: 0 }),
 });
 export type OrganisationProfile = Static<typeof OrganisationProfile>;

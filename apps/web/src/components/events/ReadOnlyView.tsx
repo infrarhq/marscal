@@ -10,6 +10,7 @@ import {
   type EventForm,
   eventColorKey,
   eventColorVars,
+  hostImage,
   hostNamer,
   minutesOf,
 } from "./eventForm";
@@ -279,7 +280,7 @@ export function ReadOnlySection({
         <ul className="ev-ro-list">
           {form.hosts.map((h) => (
             <li key={h.userId}>
-              <Avatar name={name(h.userId)} size="md" />
+              <Avatar name={name(h.userId)} image={hostImage(members, h.userId)} size="md" />
               <span className="ev-ro-text">
                 <span className="strong">{name(h.userId)}</span>
                 <span className="muted xsmall">

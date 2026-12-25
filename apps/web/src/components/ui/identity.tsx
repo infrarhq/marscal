@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon } from "../icons";
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
@@ -53,27 +53,38 @@ export function avatarTint(name: string): AvatarTint {
   return AVATAR_TINTS[h % AVATAR_TINTS.length] ?? "steel";
 }
 
-/** Initials on a quiet tint. Sizes: xs 20, sm 24, md 32 (default), lg 40, xl 64. */
+/**
+ * The person's photo, or initials on a quiet tint without one or while it cannot be shown.
+ * Sizes: xs 20, sm 24, md 32 (default), lg 40, xl 64.
+ */
 export function Avatar({
   name,
+  image,
   size = "md",
   tint,
   stack,
 }: {
   name: string;
+  /** Address of the photo, from `UserSummary` and the like. */
+  image?: string | null;
   size?: AvatarSize;
   tint?: AvatarTint;
   /** Stacking order inside an overlapping group (AvatarGroup sets it). */
   stack?: number;
 }) {
   const letters = initials(name);
+  const [broken, setBroken] = useState<string>();
   return (
     <span
       className={`avatar ${size === "md" ? "" : size} ${tint ?? avatarTint(name)}`}
       style={stack === undefined ? undefined : { zIndex: stack }}
       aria-hidden="true"
     >
-      {letters || <Icon name="user" size={size === "xl" ? 24 : 14} />}
+      {image && image !== broken ? (
+        <img src={image} alt="" draggable={false} onError={() => setBroken(image)} />
+      ) : (
+        letters || <Icon name="user" size={size === "xl" ? 24 : 14} />
+      )}
     </span>
   );
 }
@@ -83,21 +94,21 @@ export function Avatar({
  * so the first person's initials stay readable.
  */
 export function AvatarGroup({
-  names,
+  people,
   max = 3,
   size = "sm",
 }: {
-  names: string[];
+  people: { name: string; image?: string | null }[];
   max?: number;
   size?: AvatarSize;
 }) {
-  const shown = names.slice(0, max);
-  const rest = names.length - shown.length;
+  const shown = people.slice(0, max);
+  const rest = people.length - shown.length;
   return (
-    <span className={`avatar-group ${size}`} title={names.join(", ")}>
-      {shown.map((n, i) => (
+    <span className={`avatar-group ${size}`} title={people.map((p) => p.name).join(", ")}>
+      {shown.map((p, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat
-        <Avatar key={i} name={n} size={size} stack={shown.length - i + 1} />
+        <Avatar key={i} name={p.name} image={p.image} size={size} stack={shown.length - i + 1} />
       ))}
       {rest > 0 && <span className={`avatar more ${size === "md" ? "" : size}`}>+{rest}</span>}
     </span>

@@ -5,6 +5,11 @@ export interface EmailContext {
   instanceName: string;
   publicUrl: string;
   secret: Buffer;
+  /** Whose email it is, when that organisation has a logo of its own. */
+  organisation?: {
+    name: string;
+    logo: { url: string; width: number; height: number };
+  };
 }
 
 const esc = (s: string) =>
@@ -287,13 +292,26 @@ function sentBy(instance: string): string {
     : t("footer", { instance });
 }
 
+/** The logo at the top. Its text stands in for it where pictures are blocked or it was replaced. */
+function logoHtml(ctx: EmailContext): string {
+  const { url, width, height, alt } = ctx.organisation
+    ? { ...ctx.organisation.logo, alt: ctx.organisation.name }
+    : {
+        url: `${ctx.publicUrl.replace(/\/$/, "")}/brand/logo-email.png`,
+        width: 146,
+        height: 24,
+        alt: "Marscal",
+      };
+  return `<img src="${esc(url)}" width="${width}" height="${height}" alt="${esc(alt)}" style="display:block;border:0;outline:none;width:${width}px;height:${height}px;font-size:14px;line-height:20px;font-weight:500;color:${C.text}" />`;
+}
+
 /**
  * Branded HTML that survives email clients (tables, inline styles, no web
  * fonts or external CSS), plus a plain-text twin with the same content.
  */
 export function renderEmail(ctx: EmailContext, l: Layout): { html: string; text: string } {
   const rows = l.rows.filter(([, v]) => v);
-  const footer = sentBy(ctx.instanceName);
+  const footer = sentBy(ctx.organisation?.name ?? ctx.instanceName);
   const blocks: string[] = [];
   blocks.push(
     `<h1 style="margin:0;font-family:${DISPLAY_FONT};font-size:24px;line-height:30px;font-weight:400;letter-spacing:-0.5px;color:${C.text}">${esc(l.heading)}</h1>${
@@ -309,7 +327,6 @@ export function renderEmail(ctx: EmailContext, l: Layout): { html: string; text:
   if (actions) blocks.push(actions);
   if (l.note) blocks.push(noteHtml(l.note));
 
-  const logoUrl = `${ctx.publicUrl.replace(/\/$/, "")}/brand/logo-email.png`;
   const preheader = (l.preheader ?? l.intro ?? "").replace(/\s+/g, " ").trim();
   const body = blocks
     .map((b, i) => `<tr><td style="padding-top:${i === 0 ? 0 : 24}px">${b}</td></tr>`)
@@ -323,7 +340,7 @@ ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;m
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.backdrop}" style="background:${C.backdrop}"><tr><td class="mc-wrap" align="center" style="padding:32px 12px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="${C.surface}" style="width:100%;max-width:560px;background:${C.surface};border:1px solid ${C.border};border-radius:16px;border-collapse:separate;overflow:hidden;font-family:${TEXT_FONT}">
 <tr><td height="4" bgcolor="${C.red}" style="height:4px;font-size:0;line-height:4px;background:${C.red};background-image:linear-gradient(90deg,${C.red},${C.magenta});border-radius:16px 16px 0 0">&nbsp;</td></tr>
-<tr><td class="mc-px" style="padding:28px 40px 0"><img src="${esc(logoUrl)}" width="146" height="24" alt="Marscal" style="display:block;border:0;outline:none;width:146px;height:24px" /></td></tr>
+<tr><td class="mc-px" style="padding:28px 40px 0">${logoHtml(ctx)}</td></tr>
 <tr><td class="mc-px" style="padding:32px 40px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${body}
 </table></td></tr>

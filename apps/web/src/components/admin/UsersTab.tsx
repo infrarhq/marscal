@@ -408,7 +408,7 @@ export function UsersTab() {
                       >
                         <td>
                           <div className="adm-user">
-                            <Avatar name={name} size="md" />
+                            <Avatar name={name} image={u.image} size="md" />
                             <div className="adm-user-text">
                               <span className="adm-user-name">
                                 <button
@@ -466,7 +466,7 @@ export function PersonSummary({ user }: { user: AdminUser }) {
   const name = user.name || user.email;
   return (
     <span className="adm-person-summary">
-      <Avatar name={name} size="md" />
+      <Avatar name={name} image={user.image} size="md" />
       <span className="adm-user-text">
         <span className="strong truncate">{name}</span>
         <span className="muted small truncate">{user.email}</span>

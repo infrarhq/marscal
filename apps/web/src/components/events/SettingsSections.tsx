@@ -790,7 +790,7 @@ export function HostsSection({
             onChange={(e) => toggle(m.user.id, e.target.checked)}
             aria-label={t("events.hosts.pick", { name: m.user.name })}
           />
-          <Avatar name={m.user.name} size="md" />
+          <Avatar name={m.user.name} image={m.user.image} size="md" />
           <span className="ev-host-meta">
             <span className="strong truncate">
               {m.user.name}
@@ -1006,7 +1006,7 @@ export function HostsSection({
                   <span className="strong">{t("events.hosts.notHosting")}</span>
                   {!othersOpen && (
                     <>
-                      <AvatarGroup names={others.map((m) => m.user.name)} size="xs" max={3} />
+                      <AvatarGroup people={others.map((m) => m.user)} size="xs" max={3} />
                       <span className="truncate muted">
                         {joinNames(
                           t,

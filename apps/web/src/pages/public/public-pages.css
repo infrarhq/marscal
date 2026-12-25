@@ -20,6 +20,10 @@
   flex-direction: column;
   gap: var(--space-40);
 }
+/* The logo follows the centred heading. */
+.pub-brand:has(+ .pp-manage) {
+  justify-content: center;
+}
 .pp-status {
   display: flex;
   flex-direction: column;

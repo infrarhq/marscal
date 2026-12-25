@@ -395,6 +395,13 @@
   margin-top: 2px;
   color: var(--icon);
 }
+.wf-scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--border);
+}
 .wf-consequence.warning,
 .wf-consequence.warning svg {
   color: var(--warning);
@@ -658,6 +665,15 @@
 .wf-mail-head img,
 .wf-mail-head svg {
   flex: none;
+}
+.wf-mail-logo {
+  max-width: 150px;
+  height: 30px;
+  padding: var(--logo-inset);
+  border-radius: var(--radius-xs);
+  background: var(--logo-ground);
+  object-fit: contain;
+  object-position: left center;
 }
 .wf-mail-to {
   min-width: 0;

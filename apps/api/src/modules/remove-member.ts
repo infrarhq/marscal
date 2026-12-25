@@ -5,6 +5,7 @@ import type { Tx } from "../db/pool.js";
 import { cancelGroup } from "../jobs/queue.js";
 import { audit } from "../lib/audit.js";
 import { forbidden, notFound } from "../lib/errors.js";
+import { replaceImage } from "../lib/images.js";
 
 /** Serialize administrative membership changes and recheck a possibly stale session. */
 export async function lockMemberAdministration(tx: Tx, actorId: string) {
@@ -55,6 +56,7 @@ export async function removeMember(
   ]) {
     await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [id]);
   }
+  await replaceImage(tx, { user: id }, null);
   await tx.query("DELETE FROM login_codes WHERE email = $1", [target.email]);
   await tx.query(
     "UPDATE cloud_settings SET personal_host_id = CASE WHEN personal_host_id = $1 THEN NULL ELSE personal_host_id END, revision = revision + 1 WHERE id = true",

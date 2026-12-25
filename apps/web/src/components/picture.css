@@ -1,0 +1,89 @@
+/* Photo and logo controls: the picture, its buttons and the crop dialog. */
+.picture-control {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+.picture-control-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.picture-control-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+/* The logo as guests see it: whole, on the ground it always gets. */
+.logo-preview {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 144px;
+  height: 72px;
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--icon);
+}
+.logo-preview.empty {
+  border-style: dashed;
+}
+.logo-preview.filled {
+  background: var(--logo-ground);
+}
+.logo-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.photo-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-20);
+}
+.photo-crop-view {
+  width: 240px;
+  height: 240px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: grab;
+  touch-action: none;
+}
+.photo-crop-view:active {
+  cursor: grabbing;
+}
+.photo-crop-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.photo-crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 240px;
+  font: var(--type-small);
+  color: var(--text-2);
+}
+.photo-crop-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--text);
+}
+@media (max-width: 560px) {
+  .picture-control {
+    align-items: flex-start;
+  }
+}

@@ -345,7 +345,11 @@ export function AuditTab({ users }: { users: AdminUser[] | undefined }) {
                           <td className="adm-col-time figure-s nowrap">{time(e.createdAt)}</td>
                           <td className="adm-col-actor">
                             <span className="adm-actor" title={e.actor?.email}>
-                              {e.actor ? <Avatar name={actorName} size="sm" /> : <SystemAvatar />}
+                              {e.actor ? (
+                                <Avatar name={actorName} image={e.actor.image} size="sm" />
+                              ) : (
+                                <SystemAvatar />
+                              )}
                               <span className="truncate">{actorName}</span>
                             </span>
                           </td>

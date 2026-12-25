@@ -11,6 +11,7 @@ import {
   type EditorTab,
   type EventForm,
   eventColorVars,
+  hostImage,
   hostNamer,
   type LocationKind,
   minutesOf,
@@ -61,17 +62,18 @@ function locationText(t: TFunction, form: EventForm): string {
  */
 export function BookingPreview({
   form,
-  hostName,
-  hostNames,
+  host,
+  hosts,
   mode,
   schedule,
   scheduleLoading,
   hour12,
 }: {
   form: EventForm;
-  hostName: string;
+  /** The person or the team whose event it is. */
+  host: { name: string; image?: string | null };
   /** Team events: the people who host. */
-  hostNames?: string[];
+  hosts?: { name: string; image?: string | null }[];
   mode: "calendar" | "form";
   /** The schedule used, null for team events (each host's own). */
   schedule: Schedule | null | undefined;
@@ -83,12 +85,12 @@ export function BookingPreview({
   return (
     <div className="ev-preview" style={eventColorVars(form.color)}>
       <div className="ev-preview-host">
-        {hostNames && hostNames.length > 0 ? (
-          <AvatarGroup names={hostNames} size="xs" max={3} />
+        {hosts && hosts.length > 0 ? (
+          <AvatarGroup people={hosts} size="xs" max={3} />
         ) : (
-          <Avatar name={hostName} size="xs" />
+          <Avatar name={host.name} image={host.image} size="xs" />
         )}
-        <span className="small text-2 truncate">{hostName}</span>
+        <span className="small text-2 truncate">{host.name}</span>
       </div>
       <h3 className="ev-preview-title">{form.title.trim() || t("events.untitled")}</h3>
       <div className="ev-preview-facts">
@@ -497,7 +499,7 @@ export function HostsAside({
           <ul className="ev-host-list">
             {fixed.map((h) => (
               <li key={h.userId}>
-                <Avatar name={name(h.userId)} size="sm" />
+                <Avatar name={name(h.userId)} image={hostImage(members, h.userId)} size="sm" />
                 <span className="small truncate">{name(h.userId)}</span>
               </li>
             ))}

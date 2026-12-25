@@ -2,6 +2,7 @@ import type { Booking, EventType, Me, WorkflowAction } from "@marscal/contracts"
 import { DateTime } from "luxon";
 import type { ReactNode } from "react";
 import { type TFunction, useT } from "../../i18n";
+import { useMe } from "../../session";
 import { Wordmark } from "../ui";
 
 /** Values for the workflow variables, from a real booking or a clearly labelled sample. */
@@ -137,6 +138,7 @@ export function EmailPreview({
   to: string;
 }) {
   const t = useT();
+  const me = useMe();
   const paragraphs = body
     .trim()
     .split(/\n\s*\n/)
@@ -146,7 +148,11 @@ export function EmailPreview({
       <div className="wf-mail">
         <div className="wf-mail-bar" aria-hidden="true" />
         <div className="wf-mail-head">
-          <Wordmark size={18} />
+          {me.organisationLogo ? (
+            <img className="wf-mail-logo" src={me.organisationLogo} alt={me.organisationName} />
+          ) : (
+            <Wordmark size={18} />
+          )}
           <span className="wf-mail-to truncate" title={to}>
             {to ? t("workflows.preview.to", { email: to }) : t("workflows.preview.noRecipient")}
           </span>
@@ -168,7 +174,11 @@ export function EmailPreview({
             ))
           )}
         </div>
-        <div className="wf-mail-foot">{t("workflows.preview.footer")}</div>
+        <div className="wf-mail-foot">
+          {me.organisationLogo && me.organisationName
+            ? t("workflows.preview.footerOrganisation", { name: me.organisationName })
+            : t("workflows.preview.footer")}
+        </div>
       </div>
     </div>
   );

@@ -201,10 +201,13 @@ export function PublicShell({
   narrow,
   align = narrow ? "top" : "center",
   footer,
+  brand,
   children,
 }: {
   embedded?: boolean;
   narrow?: boolean;
+  /** Whose page it is. An embedded page is already on the organisation's own site. */
+  brand?: { organizationName: string; organizationLogo: string | null };
   /** Vertical position of short content on the canvas. */
   align?: "center" | "top";
   footer?: ReactNode;
@@ -217,6 +220,11 @@ export function PublicShell({
       className={`public${embedded ? " embedded" : ""}${align === "top" ? " top" : ""}`}
     >
       <div className={`frame${narrow ? " narrow" : ""}`}>
+        {brand?.organizationLogo && !embedded && (
+          <div className="pub-brand">
+            <img src={brand.organizationLogo} alt={brand.organizationName} />
+          </div>
+        )}
         {children}
         {embedded ? (
           <div className="pub-embed-foot">

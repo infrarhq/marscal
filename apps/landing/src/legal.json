@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-24T19:30",
-  "updated": "Last updated 24 December 2026",
+  "version": "2026-12-25T08:15",
+  "updated": "Last updated 25 December 2026",
   "documents": [
     {
       "slug": "legal",
@@ -212,6 +212,7 @@
           "title": "Organisation and booking data",
           "paragraphs": [
             "Depending on the customer's configuration, hosted data includes member names and work emails, roles and teams, availability, time zones, event settings, guest contact details, booking times, answers, cancellations, routing responses and related notifications, calendar references and audit records. Optional invoicing information is private to organisation administrators.",
+            "Members can add a profile photo and administrators can add a company logo. Both are optional. Colleagues and guests see the photo next to the member's name in the app and on booking pages. Guests see the logo on booking pages and in emails about bookings. These pictures are public: anyone who has the address of a picture can open it. The Marscal app draws the picture again before sending it, which leaves out details that a camera saves in the file, such as the place. We do not use photos to recognise or identify people.",
             "Sign-in can involve an employer's identity provider, email codes, passkey public keys, authenticator configuration and recovery information. Passkey biometrics remain with your device or credential provider; Marscal does not receive a fingerprint or facial scan. The identity provider supplies the identity and group claims configured for the organisation.",
             "The organisation determines its purposes and lawful basis for booking data. It must collect only information it needs and provide any required notice. Do not put payment card details, secrets or unnecessary sensitive information into booking questions or support messages."
           ]
@@ -251,6 +252,7 @@
           "paragraphs": [
             "Waitlist details are kept until we have sent the requested launch information and completed the launch contact process, or until you withdraw consent or request deletion. The waitlist never subscribed anyone to unrelated marketing.",
             "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. Account closure, data return and erasure can be requested through [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
+            "Replacing or removing a photo or logo deletes the earlier picture from the service. Removing a member also deletes that member's photo. Copies in backups expire with the backups. Browsers and email programs can keep a copy that they already loaded.",
             "Session cookies normally expire after 14 days, with a configurable service lifetime. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records. Access for a connected app lasts one hour and is renewed while the app is in use. A connection that is not used for 30 days ends and routine housekeeping removes its record. Audit records keep the name of the app and the changes it made.",
             "Routine database backups are rotated after 14 days locally and expire after 90 days in off-site storage. Release recovery copies are kept for rollback and reviewed when no longer needed for recovery. Deletion requests include recovery copies; copies awaiting expiry are restricted from ordinary use, and any restoration must reapply the deletion instruction.",
             "Website statistics are kept as daily totals that identify nobody. A scrambled identifier made from the shortened IP address and the browser name stays in memory for up to a day, to count a visitor once, and is never stored.",

@@ -763,7 +763,7 @@ function AgendaRow({
       <span className="ov-trail">
         {guests.length > 0 && !b.seatsTotal && (
           <span className="ov-avatars">
-            <AvatarGroup names={guests} max={2} size="sm" />
+            <AvatarGroup people={guests.map((name) => ({ name }))} max={2} size="sm" />
           </span>
         )}
         {state === "done" && <Badge>{t("overview.agenda.done")}</Badge>}

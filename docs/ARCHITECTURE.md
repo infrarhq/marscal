@@ -89,6 +89,7 @@ marscal/
 | `organisation_profile` | Optional public booking namespace and revision. Public display name stays in general settings. |
 | `cloud_settings` | Trial, Personal host, interval and current sandbox order, customer, subscription, seats and expiry. |
 | `stripe_events` | Processed sandbox event IDs and receipt times for duplicate delivery handling. |
+| `images` | Profile photos and the company logo, as PNG, JPEG or WebP up to 512 KB. See [Pictures](#pictures). |
 | `company_profile` | Private invoicing details, optional drafts and a revision for concurrent administrator edits. Separate from public organisation branding. |
 
 ## Scheduling model
@@ -311,6 +312,24 @@ invitations and cloud hosting selection. Billing owns the plan summary and
 billing interval. Personal Settings remains separate. SSO status is read from
 the actual active configuration, independently of whether the plan allows edits.
 
+## Pictures
+
+Photos and the company logo live in the database, so a backup holds them and the service needs no
+file storage. The browser crops and re-encodes a picture before it sends it, which also drops the
+place and device a camera writes into the file. The request body is the picture itself. The server
+trusts neither the browser nor the declared type: `lib/images.ts` reads the type and the size from
+the bytes and refuses anything that is not a small PNG, JPEG or WebP. SVG becomes PNG in the browser
+and is never stored.
+
+A new picture gets a new ID and the old row is deleted, so `GET /api/public/images/:id` can be
+cached forever. Pictures are public, like the booking pages they are on. Members set their own
+photo. Only administrators set the logo, which is recorded in the audit log.
+
+`notifications/brand.ts` puts the logo in emails about bookings and in those of workflows. Emails
+about accounts, such as sign in codes and invitations, always show the Marscal logo, so nobody can
+write to a stranger with another company's. An email links to the logo. After a change, earlier
+emails show the organisation's name in its place.
+
 ## Plans and payments
 
 These exist only in the `cloud` and `shared` modes. `cloud_settings` stores the plan, trial
@@ -393,7 +412,7 @@ server never accepts that ID from a client.
 | API key, SCIM, connected app | Token hash |
 | Email sign in | The address's proven account, else a new workspace, or an invitation ID |
 | Company sign in | Company address, then the signed sign in cookie |
-| Public person, booking, slot | Username, booking UID, event ID |
+| Public person, booking, slot, picture | Username, booking UID, event ID, picture ID |
 | Public team, routing form | Company address in the `organisation` query parameter |
 | Stripe webhook | Stored checkout, subscription or customer ID, after the signature check |
 

@@ -61,17 +61,6 @@
 .pf-identity .field:first-child {
   max-width: 360px;
 }
-.pf-photo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-16);
-}
-.pf-photo > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 
 .pf-ok {
   display: inline-flex;

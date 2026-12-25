@@ -117,7 +117,7 @@ export function ManageBookingPage({ uid, embedded: inFrame }: { uid: string; emb
   }, [waitingForMeeting, uid, token, setData]);
 
   return (
-    <PublicShell embedded={embedded} narrow>
+    <PublicShell embedded={embedded} brand={data} narrow>
       {error && !data ? (
         <PublicProblem error={error} onRetry={reload} />
       ) : !data ? (
@@ -613,7 +613,7 @@ function WhoRow({
         {b.hosts.map((h, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: host names can repeat
           <li key={`h${i}`}>
-            <Avatar name={h.name} size="xs" />
+            <Avatar name={h.name} image={h.image} size="xs" />
             <span className="pp-person">
               {i === 0 && ownerHref ? (
                 <Link className="pp-person-name" to={ownerHref}>
@@ -944,7 +944,9 @@ function CancelDialog({
             <span className="pp-chip-title">{booking.title}</span>
             <span className="pp-chip-when">{when}</span>
           </div>
-          {booking.hosts[0] && <Avatar name={booking.hosts[0].name} size="sm" />}
+          {booking.hosts[0] && (
+            <Avatar name={booking.hosts[0].name} image={booking.hosts[0].image} size="sm" />
+          )}
         </div>
         <Field
           label={t("pp.cancel.reason")}

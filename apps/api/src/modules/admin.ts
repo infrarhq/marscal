@@ -17,6 +17,7 @@ import { withinMemberLimit } from "../cloud.js";
 import { type Db, type Queryable, withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound, PG, pgCode } from "../lib/errors.js";
+import { imagePath, userSummary } from "../lib/people.js";
 
 import { lockMemberAdministration, removeMember } from "./remove-member.js";
 
@@ -118,7 +119,7 @@ export async function adminRoutes(
 
   // ── Users ───────────────────────────────────────────────────────────────
 
-  const userColumns = `id, name, email, username, is_admin AS "isAdmin", disabled_at IS NOT NULL AS disabled,
+  const userColumns = `id, name, email, username, ${imagePath("image_id")} AS image, is_admin AS "isAdmin", disabled_at IS NOT NULL AS disabled,
                        idp_groups AS "idpGroups", (auth_kind = 'sso' AND oidc_subject IS NULL) AS pending,
                        auth_kind AS "authMethod", (auth_kind = 'email' AND ${HAS_SECOND_FACTOR}) AS "twoFactor", created_at AS "createdAt"`;
 
@@ -233,7 +234,7 @@ export async function adminRoutes(
         `SELECT l.id::text, l.action, l.target_type AS "targetType", l.target_id AS "targetId", l.data, host(l.ip) AS ip,
                 l.created_at AS "createdAt",
                 CASE WHEN u.id IS NULL THEN NULL
-                     ELSE json_build_object('id', u.id, 'name', u.name, 'username', u.username, 'email', u.email) END AS actor
+                     ELSE ${userSummary("u")} END AS actor
            FROM audit_log l LEFT JOIN users u ON u.id = l.actor_id
           WHERE $1::bigint IS NULL OR l.id < $1::bigint
           ORDER BY l.id DESC LIMIT $2`,

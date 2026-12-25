@@ -42,7 +42,7 @@ export function EventMeta({
   return (
     <aside className="pub-host-panel" aria-label={event.title}>
       <div className="pub-host">
-        <Avatar name={event.owner.name} size="xl" />
+        <Avatar name={event.owner.name} image={event.owner.image} size="xl" />
         <div className="pub-host-name">
           <span className="pub-host-title">{event.owner.name}</span>
           {org && org !== event.owner.name && <span className="pub-host-org">{org}</span>}
@@ -89,7 +89,7 @@ export function EventMeta({
           )}
           {showHosts && (
             <li className="pub-fact pub-fact-hosts">
-              <AvatarGroup names={event.hosts.map((h) => h.name)} max={3} size="sm" />
+              <AvatarGroup people={event.hosts} max={3} size="sm" />
               <span>
                 <span className="sr-only">{t("public.meta.hosts")}: </span>
                 {event.hosts.map((h) => h.name).join(", ")}

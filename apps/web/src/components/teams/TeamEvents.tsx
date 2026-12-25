@@ -165,7 +165,7 @@ export function TeamEvents({
                     </span>
                     <span className="event-hosts">
                       {e.hosts.length > 0 ? (
-                        <AvatarGroup names={e.hosts.map((h) => h.user.name)} max={3} size="sm" />
+                        <AvatarGroup people={e.hosts.map((h) => h.user)} max={3} size="sm" />
                       ) : (
                         <span className="muted small nowrap">{t("teams.events.noHosts")}</span>
                       )}

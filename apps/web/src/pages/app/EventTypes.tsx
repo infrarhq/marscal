@@ -300,7 +300,7 @@ export function EventTypesPage() {
             return (
               <section key={group.key} className="ev-group" aria-label={group.name}>
                 <div className="ev-group-head">
-                  <Avatar name={group.name} size="sm" />
+                  <Avatar name={group.name} image={personal ? me.image : null} size="sm" />
                   <span className="ev-group-name">
                     <span className="strong">
                       {personal ? t("events.group.yourPage") : group.name}

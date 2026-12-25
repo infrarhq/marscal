@@ -106,6 +106,7 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
     expect((await admin("GET", "/api/organisation")).body).toEqual({
       name: "",
       slug: "",
+      logo: null,
       revision: 0,
     });
     expect((await admin("POST", "/api/cloud/trial")).status).toBe(200);

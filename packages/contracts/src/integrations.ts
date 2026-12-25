@@ -1,4 +1,4 @@
-import { IsoDateTime, Nullable, Slug, UserSummary, Uuid, WebUrl } from "./common.js";
+import { ImagePath, IsoDateTime, Nullable, Slug, UserSummary, Uuid, WebUrl } from "./common.js";
 import { Question } from "./events.js";
 import { type Static, T } from "./typebox.js";
 
@@ -313,6 +313,8 @@ export const PublicRoutingForm = T.Object({
   name: T.String(),
   description: T.String(),
   fields: T.Array(Question),
+  organizationName: T.String(),
+  organizationLogo: ImagePath,
 });
 export type PublicRoutingForm = Static<typeof PublicRoutingForm>;
 

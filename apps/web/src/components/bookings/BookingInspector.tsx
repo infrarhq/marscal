@@ -397,7 +397,7 @@ export function BookingInspector({
             ))}
             {b.hosts.map((h) => (
               <li key={h.user.id}>
-                <Avatar name={h.user.name} />
+                <Avatar name={h.user.name} image={h.user.image} />
                 <div className="bk-person">
                   <span className="strong truncate">{h.user.name}</span>
                   <span className="small muted truncate">

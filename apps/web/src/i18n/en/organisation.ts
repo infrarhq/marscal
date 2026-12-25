@@ -7,6 +7,12 @@ export default {
   "organisation.advanced": "Advanced",
   "organisation.publicProfile": "Public profile",
   "organisation.optional": "Optional. Set up your public identity whenever you are ready.",
+  "organisation.logo": "Company logo",
+  "organisation.logo.hint":
+    "Guests see it on your booking pages. An SVG or PNG with a transparent background works best.",
+  "organisation.logo.upload": "Upload logo",
+  "organisation.logo.saved": "Logo saved.",
+  "organisation.logo.removed": "Logo removed.",
   "organisation.name": "Public organisation name",
   "organisation.address": "Company address",
   "organisation.addressHint":
