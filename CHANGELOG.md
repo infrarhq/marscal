@@ -6,6 +6,13 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Changed
+
+- The data processing agreement of the managed service names optional profile photos among the
+  personal data. It applies to new workspaces.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
@@ -159,6 +166,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.4.1]: https://github.com/infrarhq/marscal/releases/tag/v0.4.1
 [0.4.0]: https://github.com/infrarhq/marscal/releases/tag/v0.4.0
 [0.3.2]: https://github.com/infrarhq/marscal/releases/tag/v0.3.2
 [0.3.1]: https://github.com/infrarhq/marscal/releases/tag/v0.3.1
