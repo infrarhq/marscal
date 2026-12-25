@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-25T08:27",
+  "version": "2026-12-25T08:36",
   "updated": "Last updated 25 December 2026",
   "documents": [
     {
@@ -445,7 +445,7 @@
           ],
           "items": [
             "HTTPS at the public service boundary; application access through authenticated accounts and role checks; public endpoints protected by applicable request limits.",
-            "Separate application and database services, volumes, networks and application secrets for each hosted organisation; no publicly exposed customer database port.",
+            "Logical separation of each hosted organisation's data through database row-level security, with a restricted application account; no publicly exposed database port.",
             "Encryption of stored integration credentials with an application key; hashed session, API and guest-management tokens; protected short-lived sign-in state.",
             "Company identity integration, optional passkeys and authenticator factors, and administrator-controlled membership and access revocation.",
             "Database constraints for booking consistency, transactional background jobs, retry handling and security-relevant audit records.",

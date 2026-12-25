@@ -82,7 +82,7 @@ export const AuthConfig = T.Object({
 export type AuthConfig = Static<typeof AuthConfig>;
 
 /** Version of the managed service documents, as published in apps/landing/src/legal.json. */
-export const LEGAL_VERSION = "2026-12-25T08:27";
+export const LEGAL_VERSION = "2026-12-25T08:36";
 
 // ── Email sign in and two-factor ────────────────────────────────────────────
 
