@@ -738,7 +738,7 @@ function HostsCard({ data, fmt }: { data: Insights; fmt: Formatters }) {
                 <tr key={h.user.id}>
                   <td>
                     <span className="ins-host">
-                      <Avatar name={h.user.name} size="sm" />
+                      <Avatar name={h.user.name} image={h.user.image} size="sm" />
                       <span className="truncate" title={h.user.email}>
                         {h.user.name}
                       </span>

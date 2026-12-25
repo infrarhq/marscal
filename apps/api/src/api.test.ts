@@ -204,7 +204,7 @@ describe.skipIf(!dbUp)("marscal API", () => {
       const view = (
         await call(undefined, "GET", `/api/public/bookings/${uid}?token=${manageToken}`)
       ).body;
-      expect(view.hosts).toEqual([{ name: "Ada" }]);
+      expect(view.hosts).toEqual([{ name: "Ada", image: null }]);
       expect(view.bookingPath).toBe("/ada/intro");
 
       const moved = await call(undefined, "POST", "/api/public/bookings", {

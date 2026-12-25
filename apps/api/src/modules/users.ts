@@ -18,9 +18,13 @@ import {
   newApiKey,
   TWO_FACTOR_REQUIRED,
 } from "../auth/sessions.js";
+import { withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
 import { sha256 } from "../lib/crypto.js";
 import { badRequest, conflict, forbidden, notFound, PG, pgCode } from "../lib/errors.js";
+import { PICTURE_ROUTE, pictureRoutes, replaceImage } from "../lib/images.js";
+import { imagePath } from "../lib/people.js";
+import { loadSettings } from "./admin.js";
 
 export async function userRoutes(
   app: TypedApp,
@@ -28,7 +32,7 @@ export async function userRoutes(
 ): Promise<void> {
   async function loadMe(userId: string) {
     const { rows } = await db.query(
-      `SELECT (SELECT slug FROM organisation_profile WHERE id = true) AS "organisationSlug", $2::text AS deployment, u.id, u.email, u.name, u.username, u.timezone, u.time_format AS "timeFormat", u.bio,
+      `SELECT (SELECT slug FROM organisation_profile WHERE id = true) AS "organisationSlug", (SELECT ${imagePath("logo_id")} FROM organisation_profile WHERE id = true) AS "organisationLogo", $2::text AS deployment, u.id, u.email, u.name, u.username, u.timezone, u.time_format AS "timeFormat", u.bio, ${imagePath("u.image_id")} AS image,
               u.setup_dismissed_at IS NOT NULL AS "setupDismissed", u.is_admin AS "isAdmin", u.idp_groups AS "idpGroups", u.destination_calendar_id AS "destinationCalendarId",
               COALESCE(json_agg(json_build_object('id', t.id, 'slug', t.slug, 'name', t.name, 'role', m.role)
                        ORDER BY t.name) FILTER (WHERE t.id IS NOT NULL), '[]') AS teams,
@@ -52,7 +56,7 @@ export async function userRoutes(
         (await authentication.active())?.settings.issuer ?? null,
       ],
     );
-    return rows[0];
+    return { ...rows[0], organisationName: (await loadSettings(db)).organizationName };
   }
 
   app.get("/api/me", { schema: { response: { 200: Me } } }, async (req) =>
@@ -89,6 +93,24 @@ export async function userRoutes(
     return loadMe(user.id);
   });
 
+  await pictureRoutes(app, (scope) => {
+    scope.put(
+      "/api/me/photo",
+      { ...PICTURE_ROUTE, schema: { ...PICTURE_ROUTE.schema, response: { 200: Me } } },
+      async (req) => {
+        const user = requireUser(req);
+        await withTx(db, (tx) => replaceImage(tx, { user: user.id }, req.body));
+        return loadMe(user.id);
+      },
+    );
+  });
+
+  app.delete("/api/me/photo", { schema: { response: { 200: Me } } }, async (req) => {
+    const user = requireUser(req);
+    await withTx(db, (tx) => replaceImage(tx, { user: user.id }, null));
+    return loadMe(user.id);
+  });
+
   app.get(
     "/api/users",
     {
@@ -101,7 +123,7 @@ export async function userRoutes(
       requireUser(req);
       const q = req.query.q?.trim();
       const { rows } = await db.query(
-        `SELECT id, name, username, email FROM users
+        `SELECT id, name, username, email, ${imagePath("image_id")} AS image FROM users
           WHERE disabled_at IS NULL
             AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%' OR username ILIKE '%' || $1 || '%')
           ORDER BY name LIMIT 50`,

@@ -3,8 +3,10 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, api } from "../api";
 import { useT } from "../i18n";
+import { logoFile } from "../lib/pictures";
 import { useMe, useSession } from "../session";
 import { Icon } from "./icons";
+import { PictureControl } from "./PictureControl";
 import {
   Alert,
   Button,
@@ -19,6 +21,7 @@ import {
   useAction,
   useConfirm,
   useLoad,
+  useToast,
 } from "./ui";
 import "./organisation.css";
 
@@ -188,6 +191,42 @@ export function useOrganisationProfile() {
   };
 }
 
+/** The company logo. It is saved on its own, so the fields around it keep what was typed. */
+function LogoField({ saved, disabled }: { saved: string | null; disabled?: boolean }) {
+  const t = useT();
+  const toast = useToast();
+  const { busy, error, run } = useAction();
+  const [logo, setLogo] = useState(saved);
+
+  async function change(file: File | null) {
+    const profile = await run(async () =>
+      file ? api.setLogo(await logoFile(file)) : api.removeLogo(),
+    );
+    if (!profile) return;
+    setLogo(profile.logo);
+    toast(t(file ? "organisation.logo.saved" : "organisation.logo.removed"), "success");
+  }
+
+  return (
+    <PictureControl
+      preview={
+        <span className={`logo-preview ${logo ? "filled" : "empty"}`}>
+          {logo ? <img src={logo} alt={t("organisation.logo")} /> : <Icon name="plus" />}
+        </span>
+      }
+      title={t("organisation.logo")}
+      hint={t("organisation.logo.hint")}
+      present={Boolean(logo)}
+      uploadLabel={t("organisation.logo.upload")}
+      busy={busy}
+      disabled={disabled}
+      error={error}
+      onFile={(file) => void change(file)}
+      onRemove={() => void change(null)}
+    />
+  );
+}
+
 export type OrganisationProfileState = ReturnType<typeof useOrganisationProfile>;
 
 /** The organisation's public profile and sign in sections, for the Company page. */
@@ -245,6 +284,7 @@ export function OrganisationProfileSections({
               : errorMessage(org.bannerError)}
           </Alert>
         ) : null}
+        <LogoField saved={data.profile.logo} disabled={disabled} />
         <div className="grid-2 org-grid">
           <Field label={t("organisation.name")} error={org.nameError}>
             <Input

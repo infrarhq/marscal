@@ -7,6 +7,7 @@ import type { SessionUser } from "../auth/sessions.js";
 import { type Db, type Queryable, type Tx, withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
 import { badRequest, conflict, forbidden, notFound, PG, pgCode } from "../lib/errors.js";
+import { userSummary } from "../lib/people.js";
 
 const Params = T.Object({ id: Uuid });
 
@@ -28,7 +29,7 @@ export const EVENT_TYPE_SELECT = `
               ELSE public_path('/team/' || t.slug || '/' || e.slug) END AS "bookingPath",
          COALESCE((
            SELECT json_agg(json_build_object(
-                    'user', json_build_object('id', u.id, 'name', u.name, 'username', u.username, 'email', u.email),
+                    'user', ${userSummary("u")},
                     'role', h.role, 'priority', h.priority, 'weight', h.weight) ORDER BY u.name)
              FROM event_type_hosts h JOIN users u ON u.id = h.user_id
             WHERE h.event_type_id = e.id), '[]') AS hosts

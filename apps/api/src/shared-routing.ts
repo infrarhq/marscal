@@ -44,7 +44,7 @@ async function emailWorkspace(db: SharedDatabase, config: Config, email: string)
  * own session must never determine the owner of the page they are booking. */
 async function resolve(req: FastifyRequest, db: SharedDatabase, config: Config) {
   const route = req.routeOptions.url ?? "";
-  const params = req.params as { username?: string; uid?: string };
+  const params = req.params as { username?: string; uid?: string; id?: string };
   const query = (req.query ?? {}) as { organisation?: unknown; path?: unknown };
   const organisation = typeof query.organisation === "string" ? query.organisation : "";
 
@@ -80,6 +80,7 @@ async function resolve(req: FastifyRequest, db: SharedDatabase, config: Config) 
   if (route.startsWith("/api/public/")) {
     if (params.username) return db.resolve("username", params.username);
     if (params.uid) return db.resolve("booking", params.uid);
+    if (route === "/api/public/images/:id" && params.id) return db.resolve("image", params.id);
     if (route === "/api/public/slots" || route === "/api/public/bookings") {
       const data = (route.endsWith("slots") ? req.query : req.body) as { eventTypeId: string };
       return UUID.test(data.eventTypeId) ? db.resolve("event", data.eventTypeId) : null;

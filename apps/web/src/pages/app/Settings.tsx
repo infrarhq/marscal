@@ -7,6 +7,7 @@ import { ApiError, api } from "../../api";
 import { SsoAccountCard } from "../../components/admin/AuthenticationTab";
 import { locationIcon, locationLabel } from "../../components/bookings/format";
 import { Icon } from "../../components/icons";
+import { ProfilePhoto } from "../../components/ProfilePhoto";
 import { apiErrorText } from "../../components/teams/util";
 import {
   Avatar,
@@ -153,7 +154,7 @@ function PublicPreview({
         </div>
         <div className="pf-page">
           <div className="pf-card">
-            <Avatar name={draft.name.trim() || me.name} size="lg" />
+            <Avatar name={draft.name.trim() || me.name} image={me.image} size="lg" />
             <h3 className={draft.name.trim() ? undefined : "placeholder"}>{name}</h3>
             {draft.bio.trim() ? (
               <p className="pf-bio">{draft.bio}</p>
@@ -250,7 +251,8 @@ export function SettingsPage() {
       timezone: me.timezone,
       timeFormat: me.timeFormat,
     }),
-    [me],
+    // A new photo reloads the account and must not undo what is typed here.
+    [me.name, me.username, me.bio, me.timezone, me.timeFormat],
   );
   const [draft, setDraft] = useState<Draft>(initial);
   useEffect(() => setDraft(initial), [initial]);
@@ -330,13 +332,7 @@ export function SettingsPage() {
             title={t("settings.section.public")}
             hint={t("settings.section.publicHint")}
           >
-            <div className="pf-photo">
-              <Avatar name={draft.name.trim() || me.name} size="xl" />
-              <div>
-                <span className="strong">{t("settings.photo.title")}</span>
-                <span className="small muted">{t("settings.photo.hint")}</span>
-              </div>
-            </div>
+            <ProfilePhoto name={draft.name.trim() || me.name} />
             <div className="pf-identity">
               <Field
                 label={t("settings.field.name")}

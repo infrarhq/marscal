@@ -5,6 +5,7 @@ import { requireAdmin, requireTeamManager, requireUser, teamRole } from "../auth
 import { withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
 import { conflict, forbidden, notFound, PG, pgCode } from "../lib/errors.js";
+import { userSummary } from "../lib/people.js";
 
 const TeamParams = T.Object({ id: Uuid });
 const MemberParams = T.Object({ id: Uuid, userId: Uuid });
@@ -105,7 +106,7 @@ export async function teamRoutes(app: TypedApp, { db }: AppDeps): Promise<void> 
     async (req) => {
       requireUser(req);
       const { rows } = await db.query(
-        `SELECT json_build_object('id', u.id, 'name', u.name, 'username', u.username, 'email', u.email) AS user, m.role, m.source
+        `SELECT ${userSummary("u")} AS user, m.role, m.source
          FROM team_members m JOIN users u ON u.id = m.user_id
         WHERE m.team_id = $1 ORDER BY u.name`,
         [req.params.id],

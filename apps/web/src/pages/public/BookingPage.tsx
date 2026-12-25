@@ -116,7 +116,12 @@ export function BookingPage({
   }
 
   return (
-    <PublicShell embedded={embedded} footer={footer} narrow={Boolean(event.error && !data)}>
+    <PublicShell
+      embedded={embedded}
+      footer={footer}
+      brand={data}
+      narrow={Boolean(event.error && !data)}
+    >
       {body}
     </PublicShell>
   );

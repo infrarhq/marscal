@@ -361,9 +361,9 @@ function EditorForm({ event, teamParam }: { event: EventType | null; teamParam: 
       : defaultSchedule;
   const sections = SECTIONS.filter((s) => s.tab !== "hosts" || teamId);
   const savedNames = new Map((current?.hosts ?? []).map((h) => [h.user.id, h.user.name]));
-  const memberNames = (members.data ?? [])
-    .filter((m) => form.hosts.some((h) => h.userId === m.user.id))
-    .map((m) => m.user.name);
+  const hosts = (members.data ?? [])
+    .map((m) => m.user)
+    .filter((u) => form.hosts.some((h) => h.userId === u.id));
 
   const summary = (s: EditorTab): string | null => {
     if (s === "basics")
@@ -758,8 +758,8 @@ function EditorForm({ event, teamParam }: { event: EventType | null; teamParam: 
               </div>
               <BookingPreview
                 form={form}
-                hostName={team ? team.name : me.name}
-                hostNames={team ? memberNames : undefined}
+                host={team ? { name: team.name } : me}
+                hosts={team ? hosts : undefined}
                 mode={tab === "form" ? "form" : "calendar"}
                 schedule={schedule}
                 scheduleLoading={schedules.loading}

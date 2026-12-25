@@ -149,6 +149,17 @@ describe("email layout", () => {
     expect(out.html).toContain('&#39;<a href="https://x.test/d"');
   });
 
+  it("shows the organisation's logo and name in place of ours", () => {
+    const logo = { url: "https://cal.example.com/api/public/images/1", width: 150, height: 40 };
+    const organisation = { name: 'Acme "Studio"', logo };
+    const out = renderEmail({ ...ctx, organisation }, { heading: "x", rows: [] });
+    expect(out.html).toContain(
+      `<img src="${logo.url}" width="150" height="40" alt="Acme &quot;Studio&quot;"`,
+    );
+    expect(out.html).not.toContain("logo-email.png");
+    expect(out.text).toContain('Sent by Acme "Studio" through Marscal');
+  });
+
   it("says plainly who sent it on an unnamed instance", () => {
     const out = renderEmail({ ...ctx, instanceName: "marscal" }, { heading: "x", rows: [] });
     expect(out.text).toContain("Sent by Marscal");

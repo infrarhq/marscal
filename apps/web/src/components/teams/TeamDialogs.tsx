@@ -209,7 +209,7 @@ export function AddPeopleDialog({
                     onMouseEnter={() => setActive(i)}
                   >
                     <div className="add-row-main">
-                      <Avatar name={u.name} />
+                      <Avatar name={u.name} image={u.image} />
                       <div className="grow">
                         <div className="strong truncate">{u.name}</div>
                         <div className="muted small truncate">{u.email}</div>
@@ -305,7 +305,7 @@ export function RemoveMemberDialog({
     >
       <div className="stack">
         <div className="person-block">
-          <Avatar name={member.user.name} size="lg" />
+          <Avatar name={member.user.name} image={member.user.image} size="lg" />
           <div className="grow">
             <div className="row-nowrap" style={{ gap: 6 }}>
               <span className="strong truncate">{member.user.name}</span>

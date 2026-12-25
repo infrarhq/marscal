@@ -119,7 +119,7 @@ export function UserInspector({
     >
       <div className="adm-insp">
         <div className="adm-insp-person">
-          <Avatar name={name} size="lg" />
+          <Avatar name={name} image={user.image} size="lg" />
           <div className="adm-insp-id">
             <h2 className="adm-insp-name">{name}</h2>
             <span className="adm-insp-email">

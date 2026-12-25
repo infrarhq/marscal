@@ -3,6 +3,7 @@ import type { Config } from "./config.js";
 import type { Queryable } from "./db/pool.js";
 import { RetryLater } from "./jobs/queue.js";
 import { HttpError } from "./lib/errors.js";
+import { imagePath } from "./lib/people.js";
 
 export const MONTHLY_CENTS = 1200;
 export const ANNUAL_CENTS = 12000;
@@ -102,6 +103,7 @@ export interface CloudMember {
   name: string;
   username: string;
   email: string;
+  image: string | null;
 }
 
 /** Every enabled, admitted person is a member: a bookable host and one paid Team seat. */
@@ -112,12 +114,12 @@ export async function activeMembers(
   const { rows } = await db.query<
     CloudMember & { invited_at: Date | null; sso_admitted_at: Date | null }
   >(
-    `SELECT id, name, username, email, invited_at, sso_admitted_at FROM users
+    `SELECT id, name, username, email, ${imagePath("image_id")} AS image, invited_at, sso_admitted_at FROM users
      WHERE disabled_at IS NULL ORDER BY name, id`,
   );
   return rows
     .filter((u) => cloudIdentityAllowed(config, u.email, !!u.invited_at || !!u.sso_admitted_at))
-    .map(({ id, name, username, email }) => ({ id, name, username, email }));
+    .map(({ id, name, username, email, image }) => ({ id, name, username, email, image }));
 }
 
 /** Members plus pending invitations: an invitation reserves the seat its acceptance takes. */

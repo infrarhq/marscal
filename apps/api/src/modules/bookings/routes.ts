@@ -11,6 +11,7 @@ import { requireUser } from "../../auth/guard.js";
 import type { SessionUser } from "../../auth/sessions.js";
 import type { Queryable } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
+import { userSummary } from "../../lib/people.js";
 import { loadBookingDetails } from "../../notifications/booking-details.js";
 import { bookingIcs } from "../../notifications/ics.js";
 
@@ -29,7 +30,7 @@ export const BOOKING_SELECT = `
                    'responses', a.responses, 'cancelled', a.cancelled_at IS NOT NULL, 'addedBy', a.added_by) ORDER BY a.created_at), '[]')
             FROM booking_attendees a WHERE a.booking_id = b.id) AS attendees,
          (SELECT COALESCE(json_agg(json_build_object(
-                   'user', json_build_object('id', u.id, 'name', u.name, 'username', u.username, 'email', u.email),
+                   'user', ${userSummary("u")},
                    'isOrganizer', h.is_organizer) ORDER BY h.is_organizer DESC, u.name), '[]')
             FROM booking_hosts h JOIN users u ON u.id = h.user_id WHERE h.booking_id = b.id) AS hosts
     FROM bookings b LEFT JOIN event_types e ON e.id = b.event_type_id`;

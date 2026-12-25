@@ -216,6 +216,7 @@ export default {
   "admin.audit.action.user.remove": "Removed a member",
   "admin.audit.action.invitation.create": "Invited a member",
   "admin.audit.action.invitation.revoke": "Revoked an invitation",
+  "admin.audit.action.organisation.logo": "Changed the company logo",
   "admin.audit.action.organisation.update": "Updated the organisation profile",
   "admin.audit.action.company.update": "Updated the company details",
   "admin.audit.action.cloud.trial.start": "Started the Team trial",

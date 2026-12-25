@@ -9,14 +9,17 @@ import {
   PublicRemoveAttendee,
   SlotsQuery,
   SlotsResponse,
+  Uuid,
 } from "@marscal/contracts";
 import { Type as T } from "@sinclair/typebox";
 import type { AppDeps, TypedApp } from "../app.js";
 import type { Queryable } from "../db/pool.js";
 import { notFound } from "../lib/errors.js";
+import { imagePath } from "../lib/people.js";
 import { loadBookingDetails } from "../notifications/booking-details.js";
 import { bookingIcs } from "../notifications/ics.js";
 import { loadSettings } from "./admin.js";
+import { organisationBrand } from "./organisation.js";
 
 /** Current or upcoming-today absence of a user, with where to send guests instead. */
 async function outOfOffice(q: Queryable, userId: string) {
@@ -56,20 +59,41 @@ export async function publicRoutes(
              FILTER (WHERE e.id IS NOT NULL), '[]') AS "eventTypes"`;
 
   async function withSettings<T extends object>(row: T) {
-    const s = await loadSettings(db);
-    return {
-      ...row,
-      organizationName: s.organizationName || config.instanceName,
-      bookingFooter: s.bookingFooter,
-    };
+    const { bookingFooter } = await loadSettings(db);
+    return { ...row, ...(await organisationBrand(db, config)), bookingFooter };
   }
+
+  // Photos and logos. Whoever sees a page sees them, so the address is the only key.
+  app.get(
+    "/api/public/images/:id",
+    {
+      schema: { params: T.Object({ id: Uuid }) },
+      config: { rateLimit: { max: 600, timeWindow: "1 minute" } },
+    },
+    async (req, reply) => {
+      const { rows } = await db.query<{ content_type: string; content: Buffer }>(
+        "SELECT content_type, content FROM images WHERE id = $1",
+        [req.params.id],
+      );
+      if (!rows[0]) throw notFound("Image");
+      return (
+        reply
+          .type(rows[0].content_type)
+          .header("cache-control", "public, max-age=31536000, immutable")
+          .header("content-security-policy", "default-src 'none'; sandbox")
+          // Mail programs on the web show the logo in an email.
+          .header("cross-origin-resource-policy", "cross-origin")
+          .send(rows[0].content)
+      );
+    },
+  );
 
   app.get(
     "/api/public/users/:username",
     { schema: { params: T.Object({ username: T.String() }), response: { 200: PublicProfile } } },
     async (req) => {
       const { rows } = await db.query(
-        `SELECT u.id, 'user' AS kind, u.username AS slug, u.name, u.bio AS description, ${summaries("'/' || u.username || '/'")}
+        `SELECT u.id, 'user' AS kind, u.username AS slug, u.name, ${imagePath("u.image_id")} AS image, u.bio AS description, ${summaries("'/' || u.username || '/'")}
          FROM users u LEFT JOIN event_types e ON e.user_id = u.id AND NOT e.hidden
         WHERE u.username = $1 AND u.disabled_at IS NULL GROUP BY u.id`,
         [req.params.username],
@@ -84,7 +108,7 @@ export async function publicRoutes(
     { schema: { params: T.Object({ slug: T.String() }), response: { 200: PublicProfile } } },
     async (req) => {
       const { rows } = await db.query(
-        `SELECT 'team' AS kind, t.slug, t.name, t.description, ${summaries("'/team/' || t.slug || '/'")}
+        `SELECT 'team' AS kind, t.slug, t.name, NULL AS image, t.description, ${summaries("'/team/' || t.slug || '/'")}
          FROM teams t LEFT JOIN event_types e ON e.team_id = t.id AND NOT e.hidden
         WHERE t.slug = $1 GROUP BY t.id`,
         [req.params.slug],
@@ -101,10 +125,10 @@ export async function publicRoutes(
            e.seats_per_slot AS "seatsPerSlot", e.recurrence, e.locked_timezone AS "lockedTimezone",
            e.success_redirect_url AS "successRedirectUrl", e.questions, e.color, e.user_id AS "ownerUserId",
            CASE WHEN e.team_id IS NULL
-                THEN json_build_object('kind', 'user', 'slug', ou.username, 'name', ou.name)
-                ELSE json_build_object('kind', 'team', 'slug', t.slug, 'name', t.name) END AS owner,
-           CASE WHEN e.team_id IS NULL THEN json_build_array(json_build_object('name', ou.name))
-                ELSE COALESCE((SELECT json_agg(json_build_object('name', u.name) ORDER BY u.name)
+                THEN json_build_object('kind', 'user', 'slug', ou.username, 'name', ou.name, 'image', ${imagePath("ou.image_id")})
+                ELSE json_build_object('kind', 'team', 'slug', t.slug, 'name', t.name, 'image', NULL) END AS owner,
+           CASE WHEN e.team_id IS NULL THEN json_build_array(json_build_object('name', ou.name, 'image', ${imagePath("ou.image_id")}))
+                ELSE COALESCE((SELECT json_agg(json_build_object('name', u.name, 'image', ${imagePath("u.image_id")}) ORDER BY u.name)
                                  FROM event_type_hosts h JOIN users u ON u.id = h.user_id
                                 WHERE h.event_type_id = e.id), '[]') END AS hosts
       FROM event_types e LEFT JOIN users ou ON ou.id = e.user_id LEFT JOIN teams t ON t.id = e.team_id`;
@@ -224,7 +248,7 @@ export async function publicRoutes(
                   (SELECT COALESCE(json_agg(json_build_object('name', o.name) ORDER BY o.created_at), '[]')
                      FROM booking_attendees o WHERE o.booking_id = b.id AND o.id <> a.id AND o.cancelled_at IS NULL)
                 ELSE '[]' END AS "otherAttendees",
-                (SELECT COALESCE(json_agg(json_build_object('name', u.name) ORDER BY h.is_organizer DESC, u.name), '[]')
+                (SELECT COALESCE(json_agg(json_build_object('name', u.name, 'image', ${imagePath("u.image_id")}) ORDER BY h.is_organizer DESC, u.name), '[]')
                    FROM booking_hosts h JOIN users u ON u.id = h.user_id WHERE h.booking_id = b.id) AS hosts,
                 CASE WHEN a.recurrence_id IS NULL THEN '[]' ELSE
                   (SELECT json_agg(json_build_object('uid', s.uid, 'startAt', s.start_at, 'status', CASE WHEN sa.cancelled_at IS NOT NULL THEN 'cancelled' ELSE s.status END) ORDER BY s.start_at)
@@ -243,6 +267,7 @@ export async function publicRoutes(
       return {
         ...b,
         location: guestLocation(b.location, b.status, b.attendee.cancelled),
+        ...(await organisationBrand(db, config)),
       };
     },
   );

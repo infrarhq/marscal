@@ -113,8 +113,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const res = await fetch(path, {
     method,
     credentials: "same-origin",
-    headers: body === undefined ? {} : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers:
+      body === undefined
+        ? {}
+        : { "content-type": body instanceof Blob ? body.type : "application/json" },
+    body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
   });
   if (res.status === 204 || res.status === 202) return undefined as T;
   const data = await res.json().catch(() => ({}));
@@ -143,6 +146,8 @@ export const api = {
   organisation: () => get<OrganisationProfile>("/api/organisation"),
   updateOrganisation: (b: OrganisationProfileUpdate) =>
     put<OrganisationProfile>("/api/organisation", b),
+  setLogo: (picture: Blob) => put<OrganisationProfile>("/api/organisation/logo", picture),
+  removeLogo: () => delResult<OrganisationProfile>("/api/organisation/logo"),
   company: () => get<CompanyProfile>("/api/company"),
   updateCompany: (b: CompanyProfileUpdate) => put<CompanyProfile>("/api/company", b),
   cloud: () => get<CloudOverview>("/api/cloud"),
@@ -169,6 +174,8 @@ export const api = {
   inviteMember: (b: InviteMember) => post<Invitation>("/api/invitations", b),
   revokeInvitation: (id: string) => del(`/api/invitations/${id}`),
   updateMe: (b: UpdateMe) => patch<Me>("/api/me", b),
+  setPhoto: (picture: Blob) => put<Me>("/api/me/photo", picture),
+  removePhoto: () => delResult<Me>("/api/me/photo"),
   users: (q = "") => get<UserSummary[]>(`/api/users?${qs({ q })}`),
 
   // Security: passkeys, authenticator app, recovery codes (email accounts)

@@ -34,6 +34,7 @@ import {
   Kbd,
   Menu,
   Popover,
+  Radio,
   SearchInput,
   Segmented,
   Sheet,
@@ -339,6 +340,29 @@ export function WorkflowComposer({
     });
   };
 
+  // Emails are planned ahead, so the bookings already made need a decision: always for a new
+  // workflow, and later only for a change that moves emails or adds bookings.
+  const replans =
+    draft.active &&
+    (!initial.active ||
+      draft.trigger !== initial.trigger ||
+      draft.offsetValue !== initial.offsetValue ||
+      draft.offsetUnit !== initial.offsetUnit ||
+      draft.eventTypeIds.some((id) => !initial.eventTypeIds.includes(id)));
+  const asksExisting = timed && (!workflowId || (replans && linked.length > 0));
+  /** Bookings that would get it now. Only for reminders: other emails can follow past bookings. */
+  const waiting = useMemo(() => {
+    if (draft.trigger !== "before_start" || !draft.eventTypeIds.length) return null;
+    // A full page may not be all of them.
+    if (!bookings.data || bookings.data.length >= 200) return null;
+    return bookings.data.filter(
+      (b) =>
+        b.eventTypeId &&
+        draft.eventTypeIds.includes(b.eventTypeId) &&
+        Date.parse(b.startAt) - offsetMinutes * 60_000 > Date.now(),
+    ).length;
+  }, [bookings.data, draft.trigger, draft.eventTypeIds, offsetMinutes]);
+
   /** Typing a character while the brace menu is open keeps writing in the field. */
   const onVarsKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const b = brace.current;
@@ -383,7 +407,7 @@ export function WorkflowComposer({
       body: draft.body,
       active: draft.active,
       eventTypeIds: draft.eventTypeIds.filter((id) => available.some((e) => e.id === id)),
-      ...(timed && draft.applyToExisting ? { applyToExisting: true } : {}),
+      ...(asksExisting && draft.applyToExisting ? { applyToExisting: true } : {}),
     };
     const saved = await run(() =>
       workflowId
@@ -454,11 +478,13 @@ export function WorkflowComposer({
         <Icon name="alert" size={14} />
         {t("workflows.events.emptyWarning")}
       </p>
-    ) : (
+    ) : timed && !workflowId ? null : (
       <p className="wf-consequence">
         <Icon name={timed ? "clock" : "mail"} size={14} />
         {timed
-          ? t(`workflows.consequence.${draft.applyToExisting ? "existing" : "timed"}`)
+          ? t(
+              `workflows.consequence.${asksExisting && draft.applyToExisting ? "existing" : "timed"}`,
+            )
           : t(`workflows.consequence.${draft.trigger}`)}
       </p>
     );
@@ -862,14 +888,41 @@ export function WorkflowComposer({
             </span>
           </div>
           {consequence}
-          {timed && linked.length > 0 && (
-            <Checkbox
-              checked={draft.applyToExisting ?? false}
-              onChange={(applyToExisting) => set({ applyToExisting })}
-              label={t("workflows.existing.label")}
-              description={t(`workflows.existing.${workflowId ? "edit" : "new"}`)}
-            />
-          )}
+          {asksExisting &&
+            (workflowId ? (
+              <Checkbox
+                checked={draft.applyToExisting ?? false}
+                onChange={(on) => set({ applyToExisting: on || undefined })}
+                label={t("workflows.existing.label")}
+                description={t("workflows.existing.edit")}
+              />
+            ) : (
+              <div className="wf-scope" role="radiogroup" aria-labelledby="wf-scope-title">
+                <span className="field-label" id="wf-scope-title">
+                  {t("workflows.scope.title")}
+                </span>
+                <Radio
+                  name="wf-scope"
+                  checked={!draft.applyToExisting}
+                  onChange={() => set({ applyToExisting: undefined })}
+                  label={t("workflows.scope.new")}
+                  description={t("workflows.scope.newHint")}
+                />
+                <Radio
+                  name="wf-scope"
+                  checked={Boolean(draft.applyToExisting)}
+                  onChange={() => set({ applyToExisting: true })}
+                  label={t("workflows.scope.all")}
+                  description={
+                    waiting === null
+                      ? t("workflows.scope.allHint")
+                      : waiting === 0
+                        ? t("workflows.scope.waiting_none")
+                        : plural(t, "workflows.scope.waiting", waiting)
+                  }
+                />
+              </div>
+            ))}
         </fieldset>
 
         <Field

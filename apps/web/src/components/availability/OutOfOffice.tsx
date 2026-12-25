@@ -165,7 +165,7 @@ export function OutOfOfficeTab({
   const redirect = (u: UserSummary) => (
     <span className="av-redirect" title={t("availability.ooo.redirectsTo", { name: u.name })}>
       <Icon name="arrowRight" size={14} />
-      <Avatar name={u.name} size="xs" />
+      <Avatar name={u.name} image={u.image} size="xs" />
       <span className="truncate">
         <span className="sr-only">{t("availability.ooo.redirectsToLead")} </span>
         {u.name}
@@ -264,7 +264,11 @@ export function OutOfOfficeTab({
               </span>
               {v.entry.redirectUser && (
                 <span className="av-away-now-redirect">
-                  <Avatar name={v.entry.redirectUser.name} size="xs" />
+                  <Avatar
+                    name={v.entry.redirectUser.name}
+                    image={v.entry.redirectUser.image}
+                    size="xs"
+                  />
                   {t("availability.ooo.redirectsTo", { name: v.entry.redirectUser.name })}
                 </span>
               )}

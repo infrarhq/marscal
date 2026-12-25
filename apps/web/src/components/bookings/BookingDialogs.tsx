@@ -49,7 +49,7 @@ export function BookingSummary({ booking: b }: { booking: Booking }) {
   const fmt = timeFormat(me.timeFormat === 12);
   const start = DateTime.fromISO(b.startAt, { zone: me.timezone });
   const end = DateTime.fromISO(b.endAt, { zone: me.timezone });
-  const names = activeAttendees(b).map((a) => a.name);
+  const guests = activeAttendees(b);
   return (
     <div className="bk-summary">
       <div className="bk-summary-text">
@@ -65,7 +65,7 @@ export function BookingSummary({ booking: b }: { booking: Booking }) {
           {locationName(t, b)}
         </span>
       </div>
-      {names.length > 0 && <AvatarGroup names={names} max={3} size="md" />}
+      {guests.length > 0 && <AvatarGroup people={guests} max={3} size="md" />}
     </div>
   );
 }

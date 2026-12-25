@@ -36,6 +36,7 @@ export function ProfilePage({
     <PublicShell
       embedded={embedded}
       narrow
+      brand={data}
       footer={
         data ? (
           <PublicFooter
@@ -67,7 +68,7 @@ function ProfileBody({ profile, embedded }: { profile: PublicProfile; embedded?:
   return (
     <div className={`pp-profile pub-fade${embedded ? " is-embedded" : ""}`}>
       <header className="pp-identity">
-        <Avatar name={profile.name} size={embedded ? "lg" : "xl"} />
+        <Avatar name={profile.name} image={profile.image} size={embedded ? "lg" : "xl"} />
         <div className="pp-identity-text">
           <h1 className="pp-identity-name">{profile.name}</h1>
           {caption && <p className="pp-identity-caption">{caption}</p>}

@@ -18,6 +18,7 @@ import type { Queryable } from "../db/pool.js";
 import { enqueue } from "../jobs/queue.js";
 import { badRequest, conflict, forbidden, notFound, PG, pgCode } from "../lib/errors.js";
 import { validateResponses } from "./bookings/validation.js";
+import { organisationBrand } from "./organisation.js";
 
 function matches(c: RouteCondition, answer: unknown): boolean {
   const values = Array.isArray(answer)
@@ -56,7 +57,7 @@ const FORM_SELECT = `
          (SELECT count(*)::int FROM routing_form_responses r WHERE r.form_id = f.id) AS "responseCount"
     FROM routing_forms f`;
 
-export async function routingFormRoutes(app: TypedApp, { db }: AppDeps): Promise<void> {
+export async function routingFormRoutes(app: TypedApp, { db, config }: AppDeps): Promise<void> {
   async function owned(id: string, user: SessionUser) {
     const { rows } = await db.query<{ user_id: string | null; team_id: string | null }>(
       "SELECT user_id, team_id FROM routing_forms WHERE id = $1",
@@ -231,7 +232,7 @@ export async function routingFormRoutes(app: TypedApp, { db }: AppDeps): Promise
         [req.params.slug],
       );
       if (!rows[0]) throw notFound("Form");
-      return rows[0];
+      return { ...rows[0], ...(await organisationBrand(db, config)) };
     },
   );
 

@@ -8,6 +8,7 @@ import {
   loadBookingDetails,
 } from "../notifications/booking-details.js";
 import { formatWhen, manageUrl } from "../notifications/booking-emails.js";
+import { withOrganisation } from "../notifications/brand.js";
 import { type EmailContext, renderEmail } from "../notifications/email-layout.js";
 import { t } from "../notifications/i18n.js";
 import type { MailMessage } from "../notifications/mailer.js";
@@ -175,6 +176,7 @@ export async function runWorkflow(
     });
   }
 
+  const branded = await withOrganisation(db, ctx);
   for (const r of recipients) {
     const vars: Record<string, string> = {
       attendee_name: attendees.map((a) => a.name).join(", "),
@@ -190,7 +192,7 @@ export async function runWorkflow(
     };
     const subject = fill(w.subject, vars);
     const bodyText = fill(w.body, vars);
-    const { html, text } = renderEmail(ctx, {
+    const { html, text } = renderEmail(branded, {
       heading: subject,
       intro: bodyText,
       rows: [],

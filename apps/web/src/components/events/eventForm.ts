@@ -553,6 +553,10 @@ export function rotationShares(hosts: HostInput[]): Map<string, number | null> {
   return out;
 }
 
+/** A host's photo, for a host who is still in the team. */
+export const hostImage = (members: TeamMember[] | undefined, userId: string) =>
+  members?.find((m) => m.user.id === userId)?.user.image;
+
 /**
  * A host's display name: from the team members, else from the saved event
  * (a host who has since left the team), else the fallback label.

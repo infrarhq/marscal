@@ -10,6 +10,7 @@ import { createPool, withTx } from "./db/pool.js";
 import { installShared } from "./db/shared.js";
 import { MemoryMailer } from "./notifications/mailer.js";
 import { adminUrl, client, databaseAvailable, upcomingMonday } from "./test/harness.js";
+import { png, sendPicture } from "./test/pictures.js";
 
 type Request = ReturnType<typeof client>;
 interface Member {
@@ -141,7 +142,8 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Team", () => {
   });
 
   it("refuses an address held by someone else and keeps one that is in use", async () => {
-    const profile = (await globex.request("GET", "/api/organisation")).body;
+    const { logo, ...profile } = (await globex.request("GET", "/api/organisation")).body;
+    expect(logo).toBeNull();
     for (const slug of ["acme", "ada"]) {
       const res = await globex.request("PUT", "/api/organisation", { ...profile, slug });
       expect(res.body.error).toBe("organisation_slug_taken");
@@ -165,6 +167,29 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Team", () => {
     expect(await at("/acme/team/sales")).toBe("acme");
     expect(await at("/embed/globex/team/sales")).toBe("globex");
     expect(await at("/nobody/team/sales")).toBe("");
+  });
+
+  it("shows each organisation's pictures to guests and keeps them in its own workspace", async () => {
+    const photo = await sendPicture({ app }, acme.cookie, "/api/me/photo", png(64, 64));
+    const logo = await sendPicture({ app }, globex.cookie, "/api/organisation/logo", png(90, 30));
+    ok(photo);
+    ok(logo);
+    expect((await guest()("GET", "/api/public/users/ada")).body).toMatchObject({
+      image: photo.body.image,
+      organizationLogo: null,
+    });
+    const page = await guest()("GET", "/api/public/teams/sales?organisation=globex");
+    expect(page.body.organizationLogo).toBe(logo.body.logo);
+    // The address of a picture finds its workspace, also for a member of another organisation.
+    for (const request of [guest(), acme.request, globex.request])
+      for (const url of [photo.body.image, logo.body.logo]) ok(await request("GET", url));
+    const unknown = "/api/public/images/00000000-0000-4000-8000-000000000000";
+    expect((await guest()("GET", unknown)).status).toBe(404);
+    const { rows } = await owner.query("SELECT count(DISTINCT workspace_id)::int AS n FROM images");
+    expect(rows[0].n).toBe(2);
+    ok(await acme.request("DELETE", "/api/me/photo"));
+    expect((await guest()("GET", photo.body.image)).status).toBe(404);
+    ok(await guest()("GET", logo.body.logo));
   });
 
   it("joins an organisation only through its invitation link", async () => {

@@ -23,11 +23,21 @@ export const Uuid = T.String({ format: "uuid" });
 
 export const ErrorBody = T.Object({ error: T.String(), message: T.String() });
 
+/** What a photo or a logo may be. The web app fits what people choose into these limits. */
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+export const MAX_IMAGE_BYTES = 512 * 1024;
+export const MAX_IMAGE_SIDE = 1024;
+
+/** Address of a picture on this server, without the origin. Null when there is none. */
+export const ImagePath = Nullable(T.String());
+
 export const UserSummary = T.Object({
   id: Uuid,
   name: T.String(),
   username: T.String(),
   email: T.String(),
+  /** The person's photo. */
+  image: ImagePath,
 });
 export type UserSummary = Static<typeof UserSummary>;
 

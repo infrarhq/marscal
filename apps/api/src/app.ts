@@ -187,8 +187,8 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
     authentication: new AuthenticationService(db, config, box, opts.oidc, opts.oidcFactory),
   };
 
-  // Cookies are SameSite=Lax and only JSON bodies are accepted, so cross-site
-  // forms cannot drive authenticated writes (no text/plain CSRF vector).
+  // Cookies are SameSite=Lax and only JSON bodies are accepted, plus pictures on the two routes
+  // that take one, so cross-site forms cannot drive authenticated writes (no text/plain CSRF vector).
   app.removeContentTypeParser("text/plain");
   await app.register(cookie, { secret: config.cookieSecret });
   // Only the unauthenticated public API and the feedback relay (reports from the marketing site,
@@ -248,6 +248,9 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
       );
       reply.header("cross-origin-resource-policy", "cross-origin");
     }
+    // Mail programs on the web show it in an email.
+    if (req.url.startsWith("/brand/logo-email.png"))
+      reply.header("cross-origin-resource-policy", "cross-origin");
     // The consent page, also when it comes after signing in, closes the tab in which an app on
     // the person's computer took its answer. That tab starts on a page without any data: Safari
     // lets go of a tab that inherits the policy of its opener.

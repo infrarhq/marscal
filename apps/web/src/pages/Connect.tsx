@@ -204,7 +204,7 @@ export function ConnectPage() {
             </header>
 
             <div className="connect-account">
-              <Avatar name={me.name} />
+              <Avatar name={me.name} image={me.image} />
               <div className="connect-account-text">
                 <span className="strong">{me.name}</span>
                 <span className="muted small">{me.email}</span>

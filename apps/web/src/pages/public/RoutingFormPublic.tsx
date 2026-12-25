@@ -29,7 +29,7 @@ export function RoutingFormPublicPage({ embedded, slug }: { embedded?: boolean; 
   useDocumentTitle(data?.name);
 
   return (
-    <PublicShell embedded={embedded} narrow>
+    <PublicShell embedded={embedded} brand={data} narrow>
       {error && !data ? (
         <PublicProblem error={error} onRetry={reload} />
       ) : !data ? (

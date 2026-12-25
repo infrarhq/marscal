@@ -2,6 +2,7 @@ import { Insights, InsightsQuery } from "@marscal/contracts";
 import type { AppDeps, TypedApp } from "../app.js";
 import { requireTeamManager, requireUser } from "../auth/guard.js";
 import { badRequest } from "../lib/errors.js";
+import { userSummary } from "../lib/people.js";
 
 export async function insightsRoutes(app: TypedApp, { db }: AppDeps): Promise<void> {
   app.get(
@@ -56,7 +57,7 @@ export async function insightsRoutes(app: TypedApp, { db }: AppDeps): Promise<vo
         ),
         db.query(
           `${scope}
-         SELECT json_build_object('id', u.id, 'name', u.name, 'username', u.username, 'email', u.email) AS user, count(*)::int AS count
+         SELECT ${userSummary("u")} AS user, count(*)::int AS count
            FROM scoped s JOIN booking_hosts h ON h.booking_id = s.id JOIN users u ON u.id = h.user_id
           WHERE s.status = 'accepted' GROUP BY u.id ORDER BY count DESC LIMIT 20`,
           params,

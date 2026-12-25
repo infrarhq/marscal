@@ -96,7 +96,7 @@ export function UserPicker({
   if (value) {
     return (
       <div className="av-user-chip">
-        <Avatar name={value.name} size="sm" />
+        <Avatar name={value.name} image={value.image} size="sm" />
         <div className="who">
           <span className="name truncate">{value.name}</span>
           <span className="email truncate">{value.email}</span>
@@ -157,7 +157,7 @@ export function UserPicker({
                     setQuery("");
                   }}
                 >
-                  <Avatar name={u.name} size="sm" />
+                  <Avatar name={u.name} image={u.image} size="sm" />
                   <span className="who">
                     <span className="name truncate">{u.name}</span>
                     <span className="email truncate">{u.email}</span>

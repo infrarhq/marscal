@@ -4,9 +4,10 @@ import type { AppDeps, TypedApp } from "../app.js";
 import { requireUser } from "../auth/guard.js";
 import type { Queryable } from "../db/pool.js";
 import { badRequest, notFound } from "../lib/errors.js";
+import { userSummary } from "../lib/people.js";
 
 const columns = `o.id, lower(o.period) AS start, upper(o.period) AS "end", o.reason,
-  CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object('id', r.id, 'name', r.name, 'username', r.username, 'email', r.email) END AS "redirectUser"`;
+  CASE WHEN r.id IS NULL THEN NULL ELSE ${userSummary("r")} END AS "redirectUser"`;
 
 async function load(db: Queryable, id: string): Promise<OutOfOffice> {
   const { rows } = await db.query<OutOfOffice>(

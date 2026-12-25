@@ -6,6 +6,24 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- Profile photos. Members upload, crop and remove theirs in Settings. Guests and colleagues see it
+  next to their name.
+- Company logo. Administrators set it in Organisation, Company profile. Guests see it above booking
+  pages, confirmations and routing forms, but not in embeds. Emails about bookings and workflows
+  carry it too. Sign in codes, invitations and other emails about accounts keep the Marscal logo.
+
+### Changed
+
+- A new workflow before the start or after the end asks which bookings it is for: only new ones, or
+  also those already made. When you edit one, the box appears only if the change moves emails or adds
+  bookings.
+- The privacy notice of the managed service describes photos and logos.
+- The booking page card in the sidebar has a "Copy link" button in place of the cut address.
+
 ## [0.3.2] - 2026-12-25
 
 ### Changed
@@ -141,6 +159,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.4.0]: https://github.com/infrarhq/marscal/releases/tag/v0.4.0
 [0.3.2]: https://github.com/infrarhq/marscal/releases/tag/v0.3.2
 [0.3.1]: https://github.com/infrarhq/marscal/releases/tag/v0.3.1
 [0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0

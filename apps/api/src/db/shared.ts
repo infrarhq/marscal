@@ -98,7 +98,8 @@ type Route =
   | "stripe_subscription"
   | "stripe_customer"
   | "event"
-  | "booking";
+  | "booking"
+  | "image";
 
 /** Per-request and per-job identity. No connection is held between operations.
  * Local settings end at commit or rollback, including on pooled connections. */

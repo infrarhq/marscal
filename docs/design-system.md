@@ -218,8 +218,8 @@ ink.
   booking page has no visible event types yet"). The profile lists only
   visible personal event types. The Shell rechecks on navigation until the
   page has something to show; while the check is loading or failed, the
-  actions stay enabled. The link is clipped at its start when it does not fit
-  ("…host:5180/giulia"), so the username at its end is always visible.
+  actions stay enabled. The card does not print the address, which rarely fits:
+  the tooltip of "Copy link" has it whole.
 - The pending count calls `api.bookings("pending")` on load, on navigation
   (at most every 30 s) and on window focus. After accepting or rejecting a
   request, call `useChrome()?.refreshCounts()`.
@@ -369,13 +369,25 @@ Failed deliveries danger (pill). Cancellation is not an error.
 
 ### Avatar
 
-`<Avatar name="Giulia Rossi" size="sm" />`, sizes `xs` 20, `sm` 24, `md` 32
+`<Avatar name="Giulia Rossi" image={user.image} size="sm" />`, sizes `xs` 20, `sm` 24, `md` 32
 (default), `lg` 40, `xl` 64. The tint (azure, magenta, cyan, steel) comes from
 a hash of the name (`avatarTint(name)`), so a person keeps the same colour
 everywhere; pass `tint` to force one. Missing names show a user icon.
-`<AvatarGroup names={[…]} max={3} />` overlaps and adds +N. Earlier avatars
+`image` is the person's photo. Without one, or when it does not load, the
+initials stay. Pass it wherever the API returns it.
+`<AvatarGroup people={[{ name, image }]} max={3} />` overlaps and adds +N. Earlier avatars
 sit on top (the `stack` prop of `Avatar`, set by the group), and `xs` and `sm`
 overlap only 4px, so the first person's initials stay readable.
+
+### Photo and logo
+
+`PictureControl` shows a picture with its upload, change and remove actions and
+the reason when a file is refused. A picture saves at once and does not wait
+for the save capsule. `ProfilePhoto` adds the crop dialog: drag or arrow keys
+to move, a slider to zoom. Guests see the company logo above public pages at
+40px high and up to 200px wide, on `--logo-ground` with `--logo-inset` around
+it. That ground is light in the dark theme too, because most logos are drawn
+for a light page.
 
 ### Tabs and segmented control
 

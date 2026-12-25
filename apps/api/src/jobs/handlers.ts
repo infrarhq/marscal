@@ -14,6 +14,7 @@ import type { BookingEvent } from "../modules/bookings/notifier.js";
 import type { MeetingLinkJob } from "../modules/bookings/service.js";
 import { type BookingDetails, loadBookingDetails } from "../notifications/booking-details.js";
 import { bookingEmails } from "../notifications/booking-emails.js";
+import { withOrganisation } from "../notifications/brand.js";
 import type { EmailContext } from "../notifications/email-layout.js";
 import type { Mailer, MailMessage } from "../notifications/mailer.js";
 import { cancelGroup, enqueue, type JobContext, type JobWorker } from "./queue.js";
@@ -66,7 +67,7 @@ async function dispatchBookingEvent(
   }
   const b = await loadBookingDetails(deps.db, event.bookingId);
   if (!b) return;
-  const messages = bookingEmails(deps.email, event, b);
+  const messages = bookingEmails(await withOrganisation(deps.db, deps.email), event, b);
 
   await withTx(deps.db, async (tx) => {
     for (const m of messages) await enqueue(tx, "email.send", m, { maxAttempts: 6 });
@@ -151,7 +152,8 @@ interface LinkEmail {
 async function announceLink(deps: HandlerDeps, tx: Queryable, b: BookingDetails): Promise<void> {
   await enqueue(tx, "calendar.sync", { bookingId: b.id, action: "upsert" });
   const guests = new Map(b.attendees.filter((a) => !a.cancelledAt).map((a) => [a.email, a.id]));
-  for (const message of bookingEmails(deps.email, { type: "meeting_link_changed" }, b)) {
+  const email = await withOrganisation(tx, deps.email);
+  for (const message of bookingEmails(email, { type: "meeting_link_changed" }, b)) {
     const mail: LinkEmail = {
       message,
       bookingId: b.id,

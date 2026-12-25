@@ -2,7 +2,7 @@ apiVersion: v2
 name: marscal
 description: Open source scheduling with SSO (OIDC), teams, round robin and calendar sync.
 type: application
-version: 0.3.2
-appVersion: "0.3.2"
+version: 0.4.0
+appVersion: "0.4.0"
 home: https://marscal.io
 keywords: [scheduling, calendar, booking, oidc, caldav]

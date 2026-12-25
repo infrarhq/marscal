@@ -456,7 +456,7 @@ export function TeamPage() {
           {data.description && <p className="team-hero-desc">{data.description}</p>}
           <div className="team-hero-meta">
             {memberList.length > 0 && (
-              <AvatarGroup names={memberList.map((m) => m.user.name)} max={4} size="sm" />
+              <AvatarGroup people={memberList.map((m) => m.user)} max={4} size="sm" />
             )}
             <span>
               <span className="figure-s">{data.memberCount}</span>{" "}

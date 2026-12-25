@@ -287,7 +287,7 @@ export function TeamMembers({
                     <tr key={m.user.id}>
                       <td className="cell-person">
                         <div className="person">
-                          <Avatar name={m.user.name} />
+                          <Avatar name={m.user.name} image={m.user.image} />
                           <div className="grow">
                             <div className="row-nowrap" style={{ gap: 6 }}>
                               <span className="strong truncate">{m.user.name}</span>

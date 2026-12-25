@@ -18,6 +18,8 @@ import {
 import { Icon, type IconName } from "./icons";
 import {
   Avatar,
+  Button,
+  buttonClass,
   IconButton,
   Kbd,
   Menu,
@@ -115,66 +117,59 @@ function NavItems({
 }
 
 /**
- * "Your booking page" card: the link to share, with copy and open. With a
+ * "Your booking page" card: copy the link to share it, or open the page. The
+ * address itself is too long for the sidebar, so it is in the tooltip. With a
  * `reason` (no visible personal event types, so the page would be empty) both
- * actions are disabled and the reason shows under the link.
+ * actions are disabled and the reason shows under them.
  */
 function BookingCard({ path, reason }: { path: string; reason?: string }) {
   const t = useT();
   const [copied, copy] = useCopy();
-  const noteId = useId();
+  const id = useId();
   const url = `${window.location.origin}${path}`;
+  const open = t("nav.openBookingPage");
   return (
-    <div className={`booking-card${reason ? " unavailable" : ""}`}>
-      <span className="caption">{t("nav.bookingPage")}</span>
-      <div className="url-row">
-        {/* Clipped at the start (an rtl box around ltr text), so the end of
-            the link, the username, always stays readable. */}
-        <span className="url" title={url}>
-          <span dir="ltr">{`${window.location.host}${path}`}</span>
-        </span>
+    // biome-ignore lint/a11y/useSemanticElements: two buttons with a name, not a form
+    <div className="booking-card" role="group" aria-labelledby={`${id}-title`}>
+      <span className="caption" id={`${id}-title`}>
+        {t("nav.bookingPage")}
+      </span>
+      <div className="booking-card-actions">
+        <Button
+          size="sm"
+          icon={copied ? "check" : "copy"}
+          title={reason ?? url}
+          aria-describedby={reason ? `${id}-note` : undefined}
+          disabled={Boolean(reason)}
+          onClick={() => void copy(url)}
+        >
+          {copied ? t("action.copied") : t("action.copyLink")}
+        </Button>
         {reason ? (
-          <>
-            <IconButton
-              icon="copy"
-              size="sm"
-              label={t("nav.copyBookingLink")}
-              title={reason}
-              aria-describedby={noteId}
-              disabled
-            />
-            <IconButton
-              icon="external"
-              size="sm"
-              label={t("nav.openBookingPage")}
-              title={reason}
-              aria-describedby={noteId}
-              disabled
-            />
-          </>
+          <IconButton
+            icon="external"
+            size="sm"
+            variant="secondary"
+            label={open}
+            title={reason}
+            aria-describedby={`${id}-note`}
+            disabled
+          />
         ) : (
-          <>
-            <IconButton
-              icon={copied ? "check" : "copy"}
-              size="sm"
-              label={copied ? t("action.copied") : t("nav.copyBookingLink")}
-              onClick={() => void copy(url)}
-            />
-            <a
-              className="btn ghost icon sm"
-              href={path}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t("nav.openBookingPage")}
-              title={t("nav.openBookingPage")}
-            >
-              <Icon name="external" size={14} />
-            </a>
-          </>
+          <a
+            className={buttonClass({ size: "sm", iconOnly: true })}
+            href={path}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={open}
+            title={open}
+          >
+            <Icon name="external" size={14} />
+          </a>
         )}
       </div>
       {reason && (
-        <p className="booking-card-note" id={noteId}>
+        <p className="booking-card-note" id={`${id}-note`}>
           {reason}
         </p>
       )}
@@ -209,7 +204,7 @@ function AccountMenu({
         aria-label={`${t("nav.account")}: ${me.name}`}
         onClick={() => setOpen((o) => !o)}
       >
-        <Avatar name={me.name || me.email} size="md" />
+        <Avatar name={me.name || me.email} image={me.image} size="md" />
         <span className="who">
           <span className="name">{me.name || me.email}</span>
           <span className="email">{me.email}</span>
