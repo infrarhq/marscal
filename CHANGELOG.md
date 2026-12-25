@@ -6,6 +6,14 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-25
+
+### Fixed
+
+- The data processing agreement of the managed service describes how it separates the data of
+  organisations: with row-level security in one database, not with a database for each. It applies to
+  new workspaces.
+
 ## [0.4.1] - 2026-12-25
 
 ### Changed
@@ -166,6 +174,7 @@ First open source release.
 - Dedicated deployments for one organisation, and a shared service for many with row level security.
 - Docker Compose package and Helm chart.
 
+[0.4.2]: https://github.com/infrarhq/marscal/releases/tag/v0.4.2
 [0.4.1]: https://github.com/infrarhq/marscal/releases/tag/v0.4.1
 [0.4.0]: https://github.com/infrarhq/marscal/releases/tag/v0.4.0
 [0.3.2]: https://github.com/infrarhq/marscal/releases/tag/v0.3.2
